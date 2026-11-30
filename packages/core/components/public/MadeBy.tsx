@@ -7,9 +7,9 @@ export function MadeBy({ footer }: { footer: string | null }) {
     <footer className="mt-8 flex flex-col items-center gap-1 text-center text-xs text-muted">
       {footer ? <span>{footer}</span> : null}
       <span>
-        open sourced by{" "}
-        <a href="https://links.joaotnlima.pt" rel="author noopener" className="font-semibold text-ink underline-offset-2 hover:underline">
-          joaotnlima
+        open sourced at{" "}
+        <a href="https://github.com/joaotnlima/linkme/" rel="author noopener" className="font-semibold text-ink underline-offset-2 hover:underline">
+          by joaotnlima
         </a>
       </span>
     </footer>

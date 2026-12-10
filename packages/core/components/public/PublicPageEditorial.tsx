@@ -26,7 +26,8 @@ export function PublicPageEditorial({
   siteUrl,
   slots,
   floatSlots,
-}: PageData & { slots?: InlineSlot[]; floatSlots?: React.ReactNode[] }) {
+  goBase = "",
+}: PageData & { slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string }) {
   const lead = settings.leadLinkId ? links.find((l) => l.id === settings.leadLinkId) ?? null : null;
   const socials = links.filter((l) => l.display === "icon");
   const headline = settings.tagline || settings.displayName;
@@ -63,7 +64,7 @@ export function PublicPageEditorial({
 
             <div className="reveal reveal-4 flex flex-col sm:flex-row gap-3 pt-2">
               {lead ? (
-                <a href={`/go/${lead.slug}`} rel="noopener" className="card-hover cz-radius h-14 px-6 rounded-2xl bg-accent text-white font-semibold text-base flex items-center justify-center gap-2.5">
+                <a href={`${goBase}/go/${lead.slug}`} rel="noopener" className="card-hover cz-radius h-14 px-6 rounded-2xl bg-accent text-white font-semibold text-base flex items-center justify-center gap-2.5">
                   <LinkIcon title={lead.title} iconUrl={lead.iconUrl} iconEmoji={lead.iconEmoji} url={lead.url} size={28} round />
                   {settings.ctaLabel || lead.title}
                 </a>
@@ -71,7 +72,7 @@ export function PublicPageEditorial({
               {socials.length ? (
                 <div className="flex items-center gap-2.5 justify-center sm:justify-start">
                   {socials.map((s) => (
-                    <a key={s.id} href={`/go/${s.slug}`} aria-label={s.title} title={s.title} className="w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center overflow-hidden">
+                    <a key={s.id} href={`${goBase}/go/${s.slug}`} aria-label={s.title} title={s.title} className="w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center overflow-hidden">
                       <LinkIcon title={s.title} iconUrl={s.iconUrl} iconEmoji={s.iconEmoji} url={s.url} size={44} round />
                     </a>
                   ))}
@@ -82,7 +83,7 @@ export function PublicPageEditorial({
         </section>
 
         <div className="reveal reveal-5 mx-auto w-full max-w-[640px] mt-10 md:mt-16 flex flex-col gap-5">
-          <PublicBody feeds={feeds} links={links} posts={posts} excludeLinkId={lead?.id ?? null} slots={slots} />
+          <PublicBody feeds={feeds} links={links} posts={posts} excludeLinkId={lead?.id ?? null} slots={slots} goBase={goBase} />
         </div>
 
         <MadeBy footer={settings.footer || null} />

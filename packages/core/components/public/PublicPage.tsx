@@ -23,8 +23,8 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted pt-2 px-1">{children}</div>;
 }
 
-export function Card({ link, featured }: { link: Link; featured: boolean }) {
-  const href = `/go/${link.slug}`;
+export function Card({ link, featured, goBase = "" }: { link: Link; featured: boolean; goBase?: string }) {
+  const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
   const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string };
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
@@ -164,9 +164,11 @@ export function PublicBody({
   posts,
   excludeLinkId,
   slots,
+  goBase = "",
 }: Pick<PageData, "feeds" | "links" | "posts"> & {
   excludeLinkId?: string | null;
   slots?: InlineSlot[];
+  goBase?: string;
 }) {
   const cards = links.filter((l) => l.display !== "icon" && l.id !== excludeLinkId);
   const sections: { name: string | null; items: Link[] }[] = [];
@@ -192,7 +194,7 @@ export function PublicBody({
           {s.items.map((l) => (
             <Fragment key={l.id}>
               {before(l.position)}
-              <Card link={l} featured={l.display === "featured"} />
+              <Card link={l} featured={l.display === "featured"} goBase={goBase} />
             </Fragment>
           ))}
         </div>
@@ -212,13 +214,13 @@ export function PublicBody({
   );
 }
 
-export function Socials({ links }: { links: Link[] }) {
+export function Socials({ links, goBase = "" }: { links: Link[]; goBase?: string }) {
   const socials = links.filter((l) => l.display === "icon");
   if (!socials.length) return null;
   return (
     <div className="flex justify-center gap-3 flex-wrap">
       {socials.map((s) => (
-        <a key={s.id} href={`/go/${s.slug}`} aria-label={s.title} title={s.title} className="w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center text-ink overflow-hidden">
+        <a key={s.id} href={`${goBase}/go/${s.slug}`} aria-label={s.title} title={s.title} className="w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center text-ink overflow-hidden">
           <LinkIcon title={s.title} iconUrl={s.iconUrl} iconEmoji={s.iconEmoji} url={s.url} size={44} round />
         </a>
       ))}
@@ -236,7 +238,8 @@ export function PublicPage({
   forceLayout,
   slots,
   floatSlots,
-}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[] }) {
+  goBase = "",
+}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string }) {
   const activeLayout = forceLayout ?? settings.layout;
   const fullBleed = ["hero", "banner", "callout"].includes(activeLayout);
   const share = (
@@ -260,8 +263,8 @@ export function PublicPage({
           </div>
         )}
         <div className="px-4 md:px-6 flex flex-col gap-5 md:gap-6">
-          <Socials links={links} />
-          <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} />
+          <Socials links={links} goBase={goBase} />
+          <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
           <MadeBy footer={settings.footer || null} />
         </div>
       </div>

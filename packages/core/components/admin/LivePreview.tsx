@@ -17,7 +17,7 @@ const DARK = { "--bg": "#121214", "--card": "#1c1c20", "--line": "#2a2a30", "--i
 
 // Live, desktop-only preview of the public page. Reads the Look form on every
 // keystroke so owners see design changes before saving.
-export function LivePreview({ settings, links, feeds = [], posts = [], extras }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; extras?: ReactNode }) {
+export function LivePreview({ settings, links, feeds = [], posts = [], extras, floatExtras, profileUrl }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; extras?: ReactNode; floatExtras?: ReactNode; profileUrl?: string }) {
   const [f, setF] = useState<Form>({});
   const [dark, setDark] = useState(false);
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
@@ -41,8 +41,10 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras }:
   const tagline = f.tagline ?? settings.tagline ?? "";
   const bio = f.bio ?? settings.bio ?? "";
   const accent = (dark ? f.accentDark : f.accentLight) || (dark ? "#3ccba8" : "#0e7c66");
-  const cards = links.filter((l) => l.display !== "icon").slice(0, 3);
-  const socials = links.filter((l) => l.display === "icon").slice(0, 5);
+  // Mirror the public page: disabled links never render.
+  const visible = links.filter((l) => l.enabled);
+  const cards = visible.filter((l) => l.display !== "icon").slice(0, 3);
+  const socials = visible.filter((l) => l.display === "icon").slice(0, 5);
   const shape = SHAPE[f.profileShape ?? settings.profileShape] ?? "rounded-full";
   const layout = device === "desktop" ? (f.layout ?? settings.layout) : (f.layoutMobile ?? settings.layoutMobile);
   const editorial = layout === "editorial";
@@ -101,8 +103,13 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras }:
           <button type="button" onClick={() => setDevice("desktop")} aria-pressed={device === "desktop"} className={`h-6 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer ${device === "desktop" ? "bg-ink text-bg" : "text-muted"}`}>Desktop</button>
         </div>
         <button type="button" onClick={() => setDark((d) => !d)} className="h-7 px-2.5 rounded-full border border-line text-[12px] font-semibold cursor-pointer">{dark ? "Dark" : "Light"}</button>
+        {profileUrl ? (
+          <a href={profileUrl} target="_blank" rel="noopener noreferrer" title="Open live profile" aria-label="Open live profile" className="grid h-7 w-7 place-items-center rounded-full border border-line text-muted hover:text-ink">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+          </a>
+        ) : null}
       </div>
-      <div className="rounded-[2.2rem] border-[6px] border-ink/80 bg-black overflow-hidden shadow-xl" style={{ width: device === "desktop" ? 460 : 300, height: 600 }}>
+      <div className="relative rounded-[2.2rem] border-[6px] border-ink/80 bg-black overflow-hidden shadow-xl" style={{ width: device === "desktop" ? 460 : 300, height: 600 }}>
         <div
           className="relative w-full h-full overflow-y-auto"
           data-btn={f.buttonStyle ?? settings.buttonStyle}
@@ -183,6 +190,11 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras }:
             </div>
             {extras ? <div className="w-full pt-1">{extras}</div> : null}
             <PreviewFeeds feeds={feeds} posts={posts} />
+            {floatExtras ? (
+              <div className="sticky bottom-3 z-20 w-full flex justify-end pointer-events-none pt-2">
+                <div className="pointer-events-auto">{floatExtras}</div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
@@ -213,8 +225,8 @@ function PreviewFeeds({ feeds, posts }: { feeds: Feed[]; posts: Post[] }) {
                 ))}
               </div>
             ) : f.style === "carousel" ? (
-              <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
-                {items.map((p) => <PreviewPostCard key={p.id} post={p} wide />)}
+              <div className="flex gap-2 overflow-x-auto snap-x snap-mandatory -mx-1 px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {items.map((p) => <div key={p.id} className="snap-start"><PreviewPostCard post={p} wide /></div>)}
               </div>
             ) : f.style === "showcase" ? (
               <div className="flex flex-col gap-2">

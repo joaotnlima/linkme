@@ -27,7 +27,10 @@ export type ActionResult = { ok: true } | { ok: false; error: string; fields?: R
 // it so only that tenant's cached page is dropped.
 function publish(tenantId: string) {
   updateTag(tenantTag(tenantId));
-  revalidatePath("/admin", "layout");
+  // Revalidate the whole app's router cache so the editor reflects the change
+  // immediately, wherever the admin is mounted — `/admin` on self-host, `/look`
+  // (and `/dash/look`) on the platform host. A path that doesn't exist is a no-op.
+  revalidatePath("/", "layout");
   onPublish(tenantId); // bust the platform's external (Redis) page cache, if wired
 }
 

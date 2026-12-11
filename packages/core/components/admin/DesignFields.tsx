@@ -1,0 +1,24 @@
+"use client";
+
+import type { Settings } from "@/lib/db/schema";
+import { Field, inputCls } from "./ui";
+import { DesignControls } from "./DesignControls";
+import { BackgroundPicker } from "./BackgroundPicker";
+
+/**
+ * The "Design" field group of the Look settings form: default theme, design
+ * controls and the background picker. Renders bare fields (no <form>) so a host
+ * can place it inside its own settings <ActionForm action=updateSettings>.
+ * The banner image lives in its own form — render <BannerImage> separately.
+ */
+export function DesignFields({ settings }: { settings: Settings }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <Field label="Default theme" name="themeDefault">
+        <select id="themeDefault" name="themeDefault" defaultValue={settings.themeDefault} className={inputCls}><option value="auto">Auto (by local time)</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      </Field>
+      <DesignControls settings={settings} />
+      <BackgroundPicker value={settings.background} />
+    </div>
+  );
+}

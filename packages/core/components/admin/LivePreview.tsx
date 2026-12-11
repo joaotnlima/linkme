@@ -1,11 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from "react";
-import type { Link, Settings } from "@/lib/db/schema";
+import { useEffect, useState, type ReactNode } from "react";
+import type { Feed, Link, Post, Settings } from "@/lib/db/schema";
 import { fontStack, googleFamilies, googleFontsHref } from "@/lib/font-options";
 import { renderBackground } from "@/components/public/backgrounds";
 import { LinkIcon } from "@/components/public/Icon";
+import { hostOf } from "@/lib/slug";
 
 type Form = Record<string, string>;
 
@@ -16,7 +17,7 @@ const DARK = { "--bg": "#121214", "--card": "#1c1c20", "--line": "#2a2a30", "--i
 
 // Live, desktop-only preview of the public page. Reads the Look form on every
 // keystroke so owners see design changes before saving.
-export function LivePreview({ settings, links }: { settings: Settings; links: Link[] }) {
+export function LivePreview({ settings, links, feeds = [], posts = [], extras }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; extras?: ReactNode }) {
   const [f, setF] = useState<Form>({});
   const [dark, setDark] = useState(false);
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
@@ -180,9 +181,78 @@ export function LivePreview({ settings, links }: { settings: Settings; links: Li
               ))}
               {cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">Your links appear here</div> : null}
             </div>
+            {extras ? <div className="w-full pt-1">{extras}</div> : null}
+            <PreviewFeeds feeds={feeds} posts={posts} />
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Compact, scaled render of the enabled feeds for the device preview. Approximates
+ *  the four public feed styles (list / grid / carousel / showcase). Embeds are shown
+ *  as image cards here — the real page plays them. */
+function PreviewFeeds({ feeds, posts }: { feeds: Feed[]; posts: Post[] }) {
+  const active = feeds.filter((f) => f.enabled);
+  if (!active.length) return null;
+  return (
+    <>
+      {active.map((f) => {
+        const items = posts.filter((p) => p.feedId === f.id && p.enabled);
+        if (!items.length) return null;
+        return (
+          <div key={f.id} className="w-full flex flex-col gap-2 pt-2 text-left">
+            <div className="text-[10px] font-semibold uppercase tracking-wide text-muted px-0.5">{f.title}</div>
+            {f.style === "grid" ? (
+              <div className="grid grid-cols-3 gap-1">
+                {items.map((p) => (
+                  <div key={p.id} className="aspect-square rounded-lg bg-tile overflow-hidden">
+                    {p.imageUrl ? <img src={p.imageUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : null}
+                  </div>
+                ))}
+              </div>
+            ) : f.style === "carousel" ? (
+              <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+                {items.map((p) => <PreviewPostCard key={p.id} post={p} wide />)}
+              </div>
+            ) : f.style === "showcase" ? (
+              <div className="flex flex-col gap-2">
+                <PreviewBigCard post={items[0]} />
+                {items.slice(1).map((p) => <PreviewPostCard key={p.id} post={p} />)}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {items.map((p) => <PreviewPostCard key={p.id} post={p} />)}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function PreviewPostCard({ post, wide }: { post: Post; wide?: boolean }) {
+  const date = post.publishedAt ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(post.publishedAt)) : null;
+  return (
+    <div className={`flex gap-2 rounded-xl border border-line bg-card p-2 ${wide ? "w-[130px] shrink-0 flex-col" : ""}`}>
+      <div className={`${wide ? "w-full h-16" : "w-10 h-10"} rounded-lg bg-tile overflow-hidden shrink-0`}>
+        {post.imageUrl ? <img src={post.imageUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : null}
+      </div>
+      <div className="flex flex-col min-w-0">
+        <span className="text-[11px] leading-tight line-clamp-2">{post.title || post.excerpt || hostOf(post.url)}</span>
+        <span className="text-[10px] text-muted truncate">{hostOf(post.url)}{date ? ` · ${date}` : ""}</span>
+      </div>
+    </div>
+  );
+}
+
+function PreviewBigCard({ post }: { post: Post }) {
+  return (
+    <div className="rounded-xl border border-line bg-card overflow-hidden">
+      <div className="aspect-[16/10] bg-tile overflow-hidden">{post.imageUrl ? <img src={post.imageUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : null}</div>
+      <div className="px-2.5 py-2 text-[11px] font-semibold line-clamp-1">{post.title || post.excerpt || hostOf(post.url)}</div>
     </div>
   );
 }

@@ -23,10 +23,10 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted pt-2 px-1">{children}</div>;
 }
 
-export function Card({ link, featured }: { link: Link; featured: boolean }) {
-  const href = `/go/${link.slug}`;
+export function Card({ link, featured, goBase = "" }: { link: Link; featured: boolean; goBase?: string }) {
+  const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
-  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string };
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string };
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
   const styleVars: React.CSSProperties = {
     ...(st.bg ? { background: st.bg } : {}),
@@ -35,10 +35,11 @@ export function Card({ link, featured }: { link: Link; featured: boolean }) {
     ...(st.border ? { borderColor: st.border } : {}),
     ...(bg ? { backgroundImage: `url(${bg})`, backgroundSize: "cover", backgroundPosition: "center", color: st.textColor || "#fff" } : {}),
   };
+  const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
   return (
     <div
       style={styleVars}
-      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${featured ? "cz-featured bg-accent-soft border-accent min-h-[72px]" : "bg-card border-line min-h-14"}`}
+      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent min-h-[72px]" : "bg-card border-line min-h-14"}`}
     >
       {bg ? <div aria-hidden className="absolute inset-0 bg-black/35" /> : null}
       <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${featured ? "py-3 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
@@ -164,9 +165,11 @@ export function PublicBody({
   posts,
   excludeLinkId,
   slots,
+  goBase = "",
 }: Pick<PageData, "feeds" | "links" | "posts"> & {
   excludeLinkId?: string | null;
   slots?: InlineSlot[];
+  goBase?: string;
 }) {
   const cards = links.filter((l) => l.display !== "icon" && l.id !== excludeLinkId);
   const sections: { name: string | null; items: Link[] }[] = [];
@@ -192,7 +195,7 @@ export function PublicBody({
           {s.items.map((l) => (
             <Fragment key={l.id}>
               {before(l.position)}
-              <Card link={l} featured={l.display === "featured"} />
+              <Card link={l} featured={l.display === "featured"} goBase={goBase} />
             </Fragment>
           ))}
         </div>
@@ -212,13 +215,13 @@ export function PublicBody({
   );
 }
 
-export function Socials({ links }: { links: Link[] }) {
+export function Socials({ links, goBase = "" }: { links: Link[]; goBase?: string }) {
   const socials = links.filter((l) => l.display === "icon");
   if (!socials.length) return null;
   return (
     <div className="flex justify-center gap-3 flex-wrap">
       {socials.map((s) => (
-        <a key={s.id} href={`/go/${s.slug}`} aria-label={s.title} title={s.title} className="w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center text-ink overflow-hidden">
+        <a key={s.id} href={`${goBase}/go/${s.slug}`} aria-label={s.title} title={s.title} className="w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center text-ink overflow-hidden">
           <LinkIcon title={s.title} iconUrl={s.iconUrl} iconEmoji={s.iconEmoji} url={s.url} size={44} round />
         </a>
       ))}
@@ -236,20 +239,22 @@ export function PublicPage({
   forceLayout,
   slots,
   floatSlots,
-}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[] }) {
+  goBase = "",
+  bioTabs,
+}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode }) {
   const activeLayout = forceLayout ?? settings.layout;
   const fullBleed = ["hero", "banner", "callout"].includes(activeLayout);
   const share = (
     <div className={fullBleed ? "absolute top-4 right-4 z-20 flex gap-2.5" : "flex justify-end gap-2.5"}>
       <ShareCard url={siteUrl} qrSvg={qrSvg} name={settings.displayName} bio={settings.bio} avatarUrl={settings.avatarUrl} initials={initials(settings.displayName)} />
-      <ThemeToggle />
+      {settings.themeDefault === "auto" ? <ThemeToggle /> : null}
     </div>
   );
   return (
     <main {...customMainProps(settings)} className="relative flex-1 overflow-hidden" data-theme-default={settings.themeDefault}>
-      <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-theme-default',${JSON.stringify(settings.themeDefault)})` }} />
+      <script dangerouslySetInnerHTML={{ __html: `(function(){var d=${JSON.stringify(settings.themeDefault)};var e=document.documentElement;e.setAttribute('data-theme-default',d);if(d==='dark'||d==='light'){e.setAttribute('data-theme',d);try{localStorage.removeItem('theme');}catch(x){}}})();` }} />
       <Customize settings={settings} />
-      <Background variant={settings.background} />
+      <Background variant={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} />
       <div className="relative z-10 mx-auto w-full max-w-[640px] pb-10 flex flex-col gap-5 md:gap-6">
         {fullBleed ? (
           <ProfileHeader settings={settings} share={share} layout={activeLayout} />
@@ -260,8 +265,19 @@ export function PublicPage({
           </div>
         )}
         <div className="px-4 md:px-6 flex flex-col gap-5 md:gap-6">
-          <Socials links={links} />
-          <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} />
+          {/* Socials stay above the tab bar and visible on every tab (part of the
+              identity header, like the avatar). bioTabs (platform) renders tab radios
+              + bar + card panels as siblings; its CSS toggles [data-bio-home] (the page
+              body) vs each panel. No tabs → body renders flat. */}
+          <Socials links={links} goBase={goBase} />
+          {bioTabs}
+          {bioTabs ? (
+            <div data-bio-home className="flex flex-col gap-5 md:gap-6">
+              <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
+            </div>
+          ) : (
+            <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
+          )}
           <MadeBy footer={settings.footer || null} />
         </div>
       </div>

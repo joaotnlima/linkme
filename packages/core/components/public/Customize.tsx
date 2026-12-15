@@ -35,7 +35,20 @@ export function Customize({ settings }: { settings: Settings }) {
   const ad = hex(settings.accentDark, "#3ccba8");
   const css =
     `:root{--accent:${al};--accent-soft:color-mix(in srgb, ${al} 14%, #ffffff)}` +
-    `html[data-theme="dark"]{--accent:${ad};--accent-soft:color-mix(in srgb, ${ad} 22%, #1c1c20)}`;
+    `html[data-theme="dark"]{--accent:${ad};--accent-soft:color-mix(in srgb, ${ad} 22%, #1c1c20)}` +
+    // Per-link attention animations (link.style.animation). The card is already
+    // position:relative + overflow-hidden, so the shine gloss clips to its shape.
+    `.lk-shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:lk-shine 3.2s ease-in-out infinite;pointer-events:none}` +
+    `@keyframes lk-shine{0%,60%{left:-60%}100%{left:130%}}` +
+    `.lk-glow{animation:lk-glow 2.2s ease-in-out infinite}` +
+    `@keyframes lk-glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}50%{box-shadow:0 0 18px 2px color-mix(in srgb,var(--accent) 55%,transparent)}}` +
+    `.lk-shake{animation:lk-shake 3s ease-in-out infinite}` +
+    `@keyframes lk-shake{0%,88%,100%{transform:translateX(0)}90%{transform:translateX(-3px)}92%{transform:translateX(3px)}94%{transform:translateX(-2px)}96%{transform:translateX(2px)}}` +
+    `.lk-pulse{animation:lk-pulse 2.4s ease-in-out infinite}` +
+    `@keyframes lk-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}` +
+    `.lk-bounce{animation:lk-bounce 3s ease-in-out infinite}` +
+    `@keyframes lk-bounce{0%,80%,100%{transform:translateY(0)}86%{transform:translateY(-6px)}92%{transform:translateY(-2px)}}` +
+    `@media (prefers-reduced-motion:reduce){.lk-shine::after,.lk-glow,.lk-shake,.lk-pulse,.lk-bounce{animation:none!important}}`;
   const href = googleFontsHref(googleFamilies(settings.fontBody, settings.fontHeading));
   return (
     <>

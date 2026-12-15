@@ -37,6 +37,8 @@ export const linkInput = z.object({
       textColor: z.string().trim().max(32).optional(),
       radius: z.number().int().min(0).max(40).optional(),
       border: z.string().trim().max(32).optional(),
+      // Looping attention animation for the button (empty = none).
+      animation: z.enum(["shine", "glow", "shake", "pulse", "bounce"]).optional(),
     })
     .partial()
     .optional(),

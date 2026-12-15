@@ -27,7 +27,10 @@ export type ActionResult = { ok: true } | { ok: false; error: string; fields?: R
 // it so only that tenant's cached page is dropped.
 function publish(tenantId: string) {
   updateTag(tenantTag(tenantId));
-  revalidatePath("/admin", "layout");
+  // Revalidate the whole app's router cache so the editor reflects the change
+  // immediately, wherever the admin is mounted — `/admin` on self-host, `/look`
+  // (and `/dash/look`) on the platform host. A path that doesn't exist is a no-op.
+  revalidatePath("/", "layout");
   onPublish(tenantId); // bust the platform's external (Redis) page cache, if wired
 }
 
@@ -80,6 +83,14 @@ export async function createLink(_prev: ActionResult | null, fd: FormData): Prom
       enabled: checked(fd, "enabled"),
       slug: str(fd, "slug"),
       iconEmoji: str(fd, "iconEmoji"),
+      imageUrl: str(fd, "imageUrl"),
+      imageMode: str(fd, "imageMode") || "icon",
+      style: {
+        bg: str(fd, "styleBg") || undefined,
+        textColor: str(fd, "styleText") || undefined,
+        radius: fd.get("styleRadius") ? Number(fd.get("styleRadius")) : undefined,
+        animation: str(fd, "styleAnimation") || undefined,
+      },
     });
     if (/^https?:/i.test(input.url)) await assertPublicUrl(input.url);
     const db = await getDb();
@@ -97,6 +108,9 @@ export async function createLink(_prev: ActionResult | null, fd: FormData): Prom
         enabled: input.enabled,
         slug,
         iconEmoji: input.iconEmoji || null,
+        imageUrl: input.imageUrl || null,
+        imageMode: input.imageMode,
+        style: input.style ?? {},
         position: Number(max) + 1,
       })
       .returning({ id: linksTable.id });
@@ -127,6 +141,14 @@ export async function updateLink(_prev: ActionResult | null, fd: FormData): Prom
       enabled: checked(fd, "enabled"),
       slug: str(fd, "slug"),
       iconEmoji: str(fd, "iconEmoji"),
+      imageUrl: str(fd, "imageUrl"),
+      imageMode: str(fd, "imageMode") || "icon",
+      style: {
+        bg: str(fd, "styleBg") || undefined,
+        textColor: str(fd, "styleText") || undefined,
+        radius: fd.get("styleRadius") ? Number(fd.get("styleRadius")) : undefined,
+        animation: str(fd, "styleAnimation") || undefined,
+      },
     });
     if (/^https?:/i.test(input.url)) await assertPublicUrl(input.url);
     const db = await getDb();
@@ -144,6 +166,9 @@ export async function updateLink(_prev: ActionResult | null, fd: FormData): Prom
         enabled: input.enabled,
         slug,
         iconEmoji: input.iconEmoji || null,
+        imageUrl: input.imageUrl || null,
+        imageMode: input.imageMode,
+        style: input.style ?? {},
         updatedAt: new Date(),
       })
       .where(and(eq(linksTable.tenantId, tenantId), eq(linksTable.id, id)));
@@ -259,19 +284,23 @@ export async function updateSettings(_prev: ActionResult | null, fd: FormData): 
       leadLinkId: str(fd, "leadLinkId"),
     });
     const db = await getDb();
-    await db.update(settings).set({
+    const set: Record<string, unknown> = {
       ...input,
       buttonBg: input.buttonBg || null,
       featuredBg: input.featuredBg || null,
       buttonHoverColor: input.buttonHoverColor || null,
       leadLinkId: input.leadLinkId || null,
-      wallpaperColor: input.wallpaperColor || null,
-      wallpaperColor2: input.wallpaperColor2 || null,
-      wallpaperImageUrl: input.wallpaperImageUrl || null,
-      wallpaperVideoUrl: input.wallpaperVideoUrl || null,
-      logoUrl: input.logoUrl || null,
       updatedAt: new Date(),
-    }).where(eq(settings.tenantId, tenantId));
+    };
+    // These fields are owned by their own upload forms (WallpaperImage, banner/logo)
+    // and are NOT part of the Look settings form. A Look save must not clobber them:
+    // only write each one when the submitted form actually carried it. Otherwise the
+    // DB value is preserved (fixes the image background being wiped on every save).
+    for (const k of ["wallpaperImageUrl", "wallpaperColor", "wallpaperColor2", "wallpaperVideoUrl", "logoUrl"] as const) {
+      if (fd.has(k)) set[k] = (input[k] as string) || null;
+      else delete set[k];
+    }
+    await db.update(settings).set(set).where(eq(settings.tenantId, tenantId));
     publish(tenantId);
     return { ok: true };
   } catch (e) {
@@ -350,6 +379,56 @@ export async function setBanner(_prev: ActionResult | null, fd: FormData): Promi
       return { ok: true };
     }
     return { ok: false, error: "Paste a URL or choose a file." };
+  } catch (e) {
+    return fieldErrors(e);
+  }
+}
+
+// Background image ("wallpaper = image"). Mirrors setBanner's upload/URL plumbing;
+// also persists the legibility scrim (wallpaperDim) and blur toggle on every submit.
+export async function setWallpaperImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  try {
+    await requireOwner();
+    const tenantId = await currentTenantId();
+    const db = await getDb();
+
+    // Scrim + blur ride along on every save, independent of the image itself.
+    const dimRaw = Number.parseInt(str(fd, "wallpaperDim") || "", 10);
+    const base: { wallpaperDim?: number; wallpaperBlur: boolean } = {
+      wallpaperBlur: fd.get("wallpaperBlur") === "on" || fd.get("wallpaperBlur") === "1",
+    };
+    if (Number.isFinite(dimRaw)) base.wallpaperDim = Math.min(80, Math.max(0, dimRaw));
+
+    if (fd.get("clear") === "1") {
+      // Drop the image and fall back to the animated pattern.
+      await db.update(settings).set({ ...base, wallpaperImageUrl: null, wallpaper: "animated" }).where(eq(settings.tenantId, tenantId));
+      publish(tenantId);
+      return { ok: true };
+    }
+
+    const file = fd.get("wallpaper");
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 8 * 1024 * 1024) return { ok: false, error: "Keep it under 8 MB." };
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const kind = sniffImage(bytes);
+      if (!kind || kind.ext === "ico") return { ok: false, error: "Use a PNG, JPEG, GIF or WebP image." };
+      const url = await putPublicFile(`wallpaper/bg-${Date.now()}.${kind.ext}`, bytes, kind.type);
+      await db.update(settings).set({ ...base, wallpaperImageUrl: url, wallpaper: "image" }).where(eq(settings.tenantId, tenantId));
+      publish(tenantId);
+      return { ok: true };
+    }
+
+    const url = str(fd, "url");
+    if (url) {
+      await db.update(settings).set({ ...base, wallpaperImageUrl: url, wallpaper: "image" }).where(eq(settings.tenantId, tenantId));
+      publish(tenantId);
+      return { ok: true };
+    }
+
+    // No image change — just persist scrim/blur (e.g. the user only moved the slider).
+    await db.update(settings).set(base).where(eq(settings.tenantId, tenantId));
+    publish(tenantId);
+    return { ok: true };
   } catch (e) {
     return fieldErrors(e);
   }

@@ -78,6 +78,8 @@ export const settings = links.table("settings", {
   wallpaperColor2: text("wallpaper_color2"), // gradient stop 2
   wallpaperImageUrl: text("wallpaper_image_url"),
   wallpaperVideoUrl: text("wallpaper_video_url"),
+  wallpaperDim: integer("wallpaper_dim").notNull().default(40), // scrim darkness 0..80 (%) over an image background, for text legibility
+  wallpaperBlur: boolean("wallpaper_blur").notNull().default(false), // soft-blur the image background
   profileShape: text("profile_shape").notNull().default("circle"), // circle | rounded | squircle | burst
   bannerUrl: text("banner_url"),
   bannerVideoUrl: text("banner_video_url"), // looping muted video for the Banner header (overrides image)

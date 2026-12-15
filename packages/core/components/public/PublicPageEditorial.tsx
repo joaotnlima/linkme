@@ -37,7 +37,7 @@ export function PublicPageEditorial({
       <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-theme-default',${JSON.stringify(settings.themeDefault)})` }} />
       <Customize settings={settings} />
       <div className="absolute inset-0" style={{ opacity: 0.5 }}>
-        <Background variant={settings.background} />
+        <Background variant={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[960px] px-4 pt-4 pb-10 md:px-8 md:pt-6">

@@ -378,6 +378,56 @@ export async function setBanner(_prev: ActionResult | null, fd: FormData): Promi
   }
 }
 
+// Background image ("wallpaper = image"). Mirrors setBanner's upload/URL plumbing;
+// also persists the legibility scrim (wallpaperDim) and blur toggle on every submit.
+export async function setWallpaperImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  try {
+    await requireOwner();
+    const tenantId = await currentTenantId();
+    const db = await getDb();
+
+    // Scrim + blur ride along on every save, independent of the image itself.
+    const dimRaw = Number.parseInt(str(fd, "wallpaperDim") || "", 10);
+    const base: { wallpaperDim?: number; wallpaperBlur: boolean } = {
+      wallpaperBlur: fd.get("wallpaperBlur") === "on" || fd.get("wallpaperBlur") === "1",
+    };
+    if (Number.isFinite(dimRaw)) base.wallpaperDim = Math.min(80, Math.max(0, dimRaw));
+
+    if (fd.get("clear") === "1") {
+      // Drop the image and fall back to the animated pattern.
+      await db.update(settings).set({ ...base, wallpaperImageUrl: null, wallpaper: "animated" }).where(eq(settings.tenantId, tenantId));
+      publish(tenantId);
+      return { ok: true };
+    }
+
+    const file = fd.get("wallpaper");
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 8 * 1024 * 1024) return { ok: false, error: "Keep it under 8 MB." };
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const kind = sniffImage(bytes);
+      if (!kind || kind.ext === "ico") return { ok: false, error: "Use a PNG, JPEG, GIF or WebP image." };
+      const url = await putPublicFile(`wallpaper/bg-${Date.now()}.${kind.ext}`, bytes, kind.type);
+      await db.update(settings).set({ ...base, wallpaperImageUrl: url, wallpaper: "image" }).where(eq(settings.tenantId, tenantId));
+      publish(tenantId);
+      return { ok: true };
+    }
+
+    const url = str(fd, "url");
+    if (url) {
+      await db.update(settings).set({ ...base, wallpaperImageUrl: url, wallpaper: "image" }).where(eq(settings.tenantId, tenantId));
+      publish(tenantId);
+      return { ok: true };
+    }
+
+    // No image change — just persist scrim/blur (e.g. the user only moved the slider).
+    await db.update(settings).set(base).where(eq(settings.tenantId, tenantId));
+    publish(tenantId);
+    return { ok: true };
+  } catch (e) {
+    return fieldErrors(e);
+  }
+}
+
 // ---------- feeds ----------
 
 export async function upsertFeed(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {

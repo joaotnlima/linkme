@@ -18,7 +18,7 @@ export function DesignFields({ settings }: { settings: Settings }) {
         <select id="themeDefault" name="themeDefault" defaultValue={settings.themeDefault} className={inputCls}><option value="auto">Auto (by local time)</option><option value="light">Light</option><option value="dark">Dark</option></select>
       </Field>
       <DesignControls settings={settings} />
-      <BackgroundPicker value={settings.background} />
+      <BackgroundPicker value={settings.background} wallpaper={settings.wallpaper} />
     </div>
   );
 }

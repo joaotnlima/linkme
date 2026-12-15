@@ -17,7 +17,7 @@ async function main() {
     const { migrate } = await import("drizzle-orm/pglite/migrator");
     await (await import("node:fs/promises")).mkdir(".data/pglite", { recursive: true });
     const client = new PGlite(".data/pglite");
-    await migrate(drizzle(client), { migrationsFolder });
+    await migrate(drizzle(client), { migrationsFolder, migrationsSchema: "drizzle_links" });
     await client.close();
     console.log("Migrated local PGlite store at .data/pglite");
     return;
@@ -26,7 +26,7 @@ async function main() {
   const { drizzle } = await import("drizzle-orm/postgres-js");
   const { migrate } = await import("drizzle-orm/postgres-js/migrator");
   const client = postgres(url, { prepare: false, max: 1 });
-  await migrate(drizzle(client), { migrationsFolder });
+  await migrate(drizzle(client), { migrationsFolder, migrationsSchema: "drizzle_links" });
   await client.end();
   console.log("Migrated", url.replace(/:[^:@/]+@/, ":***@"));
 }

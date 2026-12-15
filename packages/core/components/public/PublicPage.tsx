@@ -240,7 +240,8 @@ export function PublicPage({
   slots,
   floatSlots,
   goBase = "",
-}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string }) {
+  bioTabs,
+}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode }) {
   const activeLayout = forceLayout ?? settings.layout;
   const fullBleed = ["hero", "banner", "callout"].includes(activeLayout);
   const share = (
@@ -264,8 +265,20 @@ export function PublicPage({
           </div>
         )}
         <div className="px-4 md:px-6 flex flex-col gap-5 md:gap-6">
-          <Socials links={links} goBase={goBase} />
-          <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
+          {/* bioTabs (platform) renders tab radios + bar + card panels as siblings;
+              its CSS toggles [data-bio-home] vs each panel. No tabs → body renders flat. */}
+          {bioTabs}
+          {bioTabs ? (
+            <div data-bio-home className="flex flex-col gap-5 md:gap-6">
+              <Socials links={links} goBase={goBase} />
+              <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
+            </div>
+          ) : (
+            <>
+              <Socials links={links} goBase={goBase} />
+              <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
+            </>
+          )}
           <MadeBy footer={settings.footer || null} />
         </div>
       </div>

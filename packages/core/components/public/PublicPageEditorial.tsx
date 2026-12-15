@@ -27,7 +27,8 @@ export function PublicPageEditorial({
   slots,
   floatSlots,
   goBase = "",
-}: PageData & { slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string }) {
+  bioTabs,
+}: PageData & { slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode }) {
   const lead = settings.leadLinkId ? links.find((l) => l.id === settings.leadLinkId) ?? null : null;
   const socials = links.filter((l) => l.display === "icon");
   const headline = settings.tagline || settings.displayName;
@@ -83,7 +84,14 @@ export function PublicPageEditorial({
         </section>
 
         <div className="reveal reveal-5 mx-auto w-full max-w-[640px] mt-10 md:mt-16 flex flex-col gap-5">
-          <PublicBody feeds={feeds} links={links} posts={posts} excludeLinkId={lead?.id ?? null} slots={slots} goBase={goBase} />
+          {bioTabs}
+          {bioTabs ? (
+            <div data-bio-home className="flex flex-col gap-5">
+              <PublicBody feeds={feeds} links={links} posts={posts} excludeLinkId={lead?.id ?? null} slots={slots} goBase={goBase} />
+            </div>
+          ) : (
+            <PublicBody feeds={feeds} links={links} posts={posts} excludeLinkId={lead?.id ?? null} slots={slots} goBase={goBase} />
+          )}
         </div>
 
         <MadeBy footer={settings.footer || null} />

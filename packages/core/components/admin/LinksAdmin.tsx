@@ -115,6 +115,16 @@ function Editor({ link, onClose }: { link: Link | null; onClose: () => void }) {
                     <input id="styleRadius" name="styleRadius" type="number" min={0} max={40} defaultValue={(link?.style as { radius?: number } | null)?.radius ?? undefined} placeholder="16" className={inputCls} />
                   </Field>
                 </div>
+                <Field label="Attention animation" name="styleAnimation">
+                  <select id="styleAnimation" name="styleAnimation" defaultValue={(link?.style as { animation?: string } | null)?.animation ?? ""} className={inputCls}>
+                    <option value="">None</option>
+                    <option value="shine">Shine — gloss sweep</option>
+                    <option value="glow">Glow — accent halo</option>
+                    <option value="pulse">Pulse — gentle scale</option>
+                    <option value="bounce">Bounce — periodic hop</option>
+                    <option value="shake">Shake — brief wiggle</option>
+                  </select>
+                </Field>
                 <Field label="Short link" name="slug" error={f.slug}>
                   <div className="flex items-center h-12 rounded-xl border border-line bg-card overflow-hidden">
                     <span className="pl-3.5 text-[15px] text-muted whitespace-nowrap">/go/</span>

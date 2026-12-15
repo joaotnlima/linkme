@@ -26,7 +26,7 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 export function Card({ link, featured, goBase = "" }: { link: Link; featured: boolean; goBase?: string }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
-  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string };
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string };
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
   const styleVars: React.CSSProperties = {
     ...(st.bg ? { background: st.bg } : {}),
@@ -35,10 +35,11 @@ export function Card({ link, featured, goBase = "" }: { link: Link; featured: bo
     ...(st.border ? { borderColor: st.border } : {}),
     ...(bg ? { backgroundImage: `url(${bg})`, backgroundSize: "cover", backgroundPosition: "center", color: st.textColor || "#fff" } : {}),
   };
+  const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
   return (
     <div
       style={styleVars}
-      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${featured ? "cz-featured bg-accent-soft border-accent min-h-[72px]" : "bg-card border-line min-h-14"}`}
+      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent min-h-[72px]" : "bg-card border-line min-h-14"}`}
     >
       {bg ? <div aria-hidden className="absolute inset-0 bg-black/35" /> : null}
       <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${featured ? "py-3 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>

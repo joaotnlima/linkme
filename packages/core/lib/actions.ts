@@ -89,6 +89,7 @@ export async function createLink(_prev: ActionResult | null, fd: FormData): Prom
         bg: str(fd, "styleBg") || undefined,
         textColor: str(fd, "styleText") || undefined,
         radius: fd.get("styleRadius") ? Number(fd.get("styleRadius")) : undefined,
+        animation: str(fd, "styleAnimation") || undefined,
       },
     });
     if (/^https?:/i.test(input.url)) await assertPublicUrl(input.url);
@@ -146,6 +147,7 @@ export async function updateLink(_prev: ActionResult | null, fd: FormData): Prom
         bg: str(fd, "styleBg") || undefined,
         textColor: str(fd, "styleText") || undefined,
         radius: fd.get("styleRadius") ? Number(fd.get("styleRadius")) : undefined,
+        animation: str(fd, "styleAnimation") || undefined,
       },
     });
     if (/^https?:/i.test(input.url)) await assertPublicUrl(input.url);

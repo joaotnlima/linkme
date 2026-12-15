@@ -35,7 +35,7 @@ export function PublicPageEditorial({
 
   return (
     <main {...customMainProps(settings)} className="relative flex-1 overflow-hidden" data-theme-default={settings.themeDefault}>
-      <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-theme-default',${JSON.stringify(settings.themeDefault)})` }} />
+      <script dangerouslySetInnerHTML={{ __html: `(function(){var d=${JSON.stringify(settings.themeDefault)};var e=document.documentElement;e.setAttribute('data-theme-default',d);if(d==='dark'||d==='light'){e.setAttribute('data-theme',d);try{localStorage.removeItem('theme');}catch(x){}}})();` }} />
       <Customize settings={settings} />
       <div className="absolute inset-0" style={{ opacity: 0.5 }}>
         <Background variant={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} />
@@ -44,7 +44,7 @@ export function PublicPageEditorial({
       <div className="relative z-10 mx-auto w-full max-w-[960px] px-4 pt-4 pb-10 md:px-8 md:pt-6">
         <div className="flex justify-between items-center">
           <span className="text-sm font-semibold text-muted">{settings.displayName}</span>
-          <div className="flex gap-2.5"><ShareCard url={siteUrl} qrSvg={qrSvg} name={settings.displayName} bio={settings.bio} avatarUrl={settings.avatarUrl} initials={initials(settings.displayName)} /><ThemeToggle /></div>
+          <div className="flex gap-2.5"><ShareCard url={siteUrl} qrSvg={qrSvg} name={settings.displayName} bio={settings.bio} avatarUrl={settings.avatarUrl} initials={initials(settings.displayName)} />{settings.themeDefault === "auto" ? <ThemeToggle /> : null}</div>
         </div>
 
         <section className="mt-6 md:mt-10 grid gap-6 md:gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">

@@ -284,19 +284,23 @@ export async function updateSettings(_prev: ActionResult | null, fd: FormData): 
       leadLinkId: str(fd, "leadLinkId"),
     });
     const db = await getDb();
-    await db.update(settings).set({
+    const set: Record<string, unknown> = {
       ...input,
       buttonBg: input.buttonBg || null,
       featuredBg: input.featuredBg || null,
       buttonHoverColor: input.buttonHoverColor || null,
       leadLinkId: input.leadLinkId || null,
-      wallpaperColor: input.wallpaperColor || null,
-      wallpaperColor2: input.wallpaperColor2 || null,
-      wallpaperImageUrl: input.wallpaperImageUrl || null,
-      wallpaperVideoUrl: input.wallpaperVideoUrl || null,
-      logoUrl: input.logoUrl || null,
       updatedAt: new Date(),
-    }).where(eq(settings.tenantId, tenantId));
+    };
+    // These fields are owned by their own upload forms (WallpaperImage, banner/logo)
+    // and are NOT part of the Look settings form. A Look save must not clobber them:
+    // only write each one when the submitted form actually carried it. Otherwise the
+    // DB value is preserved (fixes the image background being wiped on every save).
+    for (const k of ["wallpaperImageUrl", "wallpaperColor", "wallpaperColor2", "wallpaperVideoUrl", "logoUrl"] as const) {
+      if (fd.has(k)) set[k] = (input[k] as string) || null;
+      else delete set[k];
+    }
+    await db.update(settings).set(set).where(eq(settings.tenantId, tenantId));
     publish(tenantId);
     return { ok: true };
   } catch (e) {

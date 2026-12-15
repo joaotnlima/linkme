@@ -247,12 +247,12 @@ export function PublicPage({
   const share = (
     <div className={fullBleed ? "absolute top-4 right-4 z-20 flex gap-2.5" : "flex justify-end gap-2.5"}>
       <ShareCard url={siteUrl} qrSvg={qrSvg} name={settings.displayName} bio={settings.bio} avatarUrl={settings.avatarUrl} initials={initials(settings.displayName)} />
-      <ThemeToggle />
+      {settings.themeDefault === "auto" ? <ThemeToggle /> : null}
     </div>
   );
   return (
     <main {...customMainProps(settings)} className="relative flex-1 overflow-hidden" data-theme-default={settings.themeDefault}>
-      <script dangerouslySetInnerHTML={{ __html: `document.documentElement.setAttribute('data-theme-default',${JSON.stringify(settings.themeDefault)})` }} />
+      <script dangerouslySetInnerHTML={{ __html: `(function(){var d=${JSON.stringify(settings.themeDefault)};var e=document.documentElement;e.setAttribute('data-theme-default',d);if(d==='dark'||d==='light'){e.setAttribute('data-theme',d);try{localStorage.removeItem('theme');}catch(x){}}})();` }} />
       <Customize settings={settings} />
       <Background variant={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} />
       <div className="relative z-10 mx-auto w-full max-w-[640px] pb-10 flex flex-col gap-5 md:gap-6">

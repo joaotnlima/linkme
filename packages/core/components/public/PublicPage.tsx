@@ -265,19 +265,18 @@ export function PublicPage({
           </div>
         )}
         <div className="px-4 md:px-6 flex flex-col gap-5 md:gap-6">
-          {/* bioTabs (platform) renders tab radios + bar + card panels as siblings;
-              its CSS toggles [data-bio-home] vs each panel. No tabs → body renders flat. */}
+          {/* Socials stay above the tab bar and visible on every tab (part of the
+              identity header, like the avatar). bioTabs (platform) renders tab radios
+              + bar + card panels as siblings; its CSS toggles [data-bio-home] (the page
+              body) vs each panel. No tabs → body renders flat. */}
+          <Socials links={links} goBase={goBase} />
           {bioTabs}
           {bioTabs ? (
             <div data-bio-home className="flex flex-col gap-5 md:gap-6">
-              <Socials links={links} goBase={goBase} />
               <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
             </div>
           ) : (
-            <>
-              <Socials links={links} goBase={goBase} />
-              <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
-            </>
+            <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
           )}
           <MadeBy footer={settings.footer || null} />
         </div>

@@ -37,7 +37,7 @@ async function createFactory(): Promise<Make> {
       if (up === dir) break;
       dir = up;
     }
-    await migrate(make(schema), { migrationsFolder });
+    await migrate(make(schema), { migrationsFolder, migrationsSchema: "drizzle_links" });
     return make;
   }
   const postgres = (await import("postgres")).default;

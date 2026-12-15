@@ -9,6 +9,7 @@ export function MadeBy({ footer }: { footer: string | null }) {
       <span>
         open sourced by{" "}
         <a href="https://github.com/joaotnlima/linkme/" rel="author noopener" className="font-semibold text-ink underline-offset-2 hover:underline">
+
           joaotnlima
         </a>
       </span>

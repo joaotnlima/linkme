@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Feed, Link, Post, Settings } from "@/lib/db/schema";
 import { fontStack, googleFamilies, googleFontsHref } from "@/lib/font-options";
 import { renderBackground } from "@/components/public/backgrounds";
@@ -14,6 +14,15 @@ const SHAPE: Record<string, string> = { circle: "rounded-full", rounded: "rounde
 
 const LIGHT = { "--bg": "#f4f3ef", "--card": "#ffffff", "--line": "#e2e0d8", "--ink": "#16161a", "--muted": "#5f5e58", "--tile": "#e9e7e0", "--bg-stroke": "#8a8880", "--bg-opacity": "0.32" } as Record<string, string>;
 const DARK = { "--bg": "#121214", "--card": "#1c1c20", "--line": "#2a2a30", "--ink": "#eceae4", "--muted": "#a3a19a", "--tile": "#2a2a30", "--bg-stroke": "#8c8a83", "--bg-opacity": "0.38" } as Record<string, string>;
+
+// Badge tone swatches for the link preview (mirror of the public Card badge).
+const PV_BADGE_TONE: Record<string, CSSProperties> = {
+  accent: { background: "var(--accent,#c85c3c)", color: "#fff" },
+  promo: { background: "#d2452f", color: "#fff" },
+  new: { background: "#1f9d57", color: "#fff" },
+  neutral: { background: "rgba(20,16,12,.82)", color: "#fff" },
+  soft: { background: "#fff", color: "#1b1714", boxShadow: "0 1px 3px rgba(0,0,0,.2)" },
+};
 
 // Live, desktop-only preview of the public page. Reads the Look form on every
 // keystroke so owners see design changes before saving.
@@ -180,12 +189,18 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
               </div>
             ) : null}
             <div className="w-full flex flex-col gap-2.5 pt-2">
-              {cards.map((l, i) => (
-                <div key={l.id} style={cardStyle(i === 0)} className={`pv-card flex items-center gap-2.5 border px-2.5 py-2 ${i === 0 ? "bg-accent-soft border-accent" : "bg-card border-line"}`}>
-                  <LinkIcon title={l.title} iconUrl={l.iconUrl} iconEmoji={l.iconEmoji} url={l.url} size={30} />
-                  <span className="text-[13px] font-semibold truncate">{l.title}</span>
-                </div>
-              ))}
+              {cards.map((l, i) => {
+                const lst = (l.style ?? {}) as { animation?: string; badge?: string; badgeTone?: string };
+                const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(lst.animation ?? "") ? `lk-anim lk-${lst.animation}` : "";
+                const badge = typeof lst.badge === "string" ? lst.badge.trim().slice(0, 10) : "";
+                return (
+                  <div key={l.id} style={cardStyle(i === 0)} className={`pv-card relative flex items-center gap-2.5 overflow-hidden border px-2.5 py-2 ${anim} ${i === 0 ? "bg-accent-soft border-accent" : "bg-card border-line"}`}>
+                    {badge ? <span className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase leading-none shadow-sm" style={PV_BADGE_TONE[lst.badgeTone ?? "accent"] ?? PV_BADGE_TONE.accent}>{badge}</span> : null}
+                    <LinkIcon title={l.title} iconUrl={l.iconUrl} iconEmoji={l.iconEmoji} url={l.url} size={30} />
+                    <span className="text-[13px] font-semibold truncate">{l.title}</span>
+                  </div>
+                );
+              })}
               {cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">Your links appear here</div> : null}
             </div>
             {extras ? <div className="w-full pt-1">{extras}</div> : null}

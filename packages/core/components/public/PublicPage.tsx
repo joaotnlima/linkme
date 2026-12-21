@@ -23,10 +23,19 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted pt-2 px-1">{children}</div>;
 }
 
-export function Card({ link, featured, goBase = "" }: { link: Link; featured: boolean; goBase?: string }) {
+/** Highlight-badge colours by tone (shared vocabulary with Smart Cards). */
+const LINK_BADGE_TONE: Record<string, React.CSSProperties> = {
+  accent: { background: "var(--accent,#c85c3c)", color: "#fff" },
+  promo: { background: "#d2452f", color: "#fff" },
+  new: { background: "#1f9d57", color: "#fff" },
+  neutral: { background: "rgba(20,16,12,.82)", color: "#fff" },
+  soft: { background: "#fff", color: "#1b1714", boxShadow: "0 1px 3px rgba(0,0,0,.2)" },
+};
+
+export function Card({ link, featured, goBase = "", compact = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
-  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string };
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string };
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
   const styleVars: React.CSSProperties = {
     ...(st.bg ? { background: st.bg } : {}),
@@ -36,13 +45,23 @@ export function Card({ link, featured, goBase = "" }: { link: Link; featured: bo
     ...(bg ? { backgroundImage: `url(${bg})`, backgroundSize: "cover", backgroundPosition: "center", color: st.textColor || "#fff" } : {}),
   };
   const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
+  const badge = typeof st.badge === "string" ? st.badge.trim().slice(0, 10) : "";
+  const minH = featured ? "min-h-[72px]" : compact ? "min-h-11" : "min-h-14";
   return (
     <div
       style={styleVars}
-      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent min-h-[72px]" : "bg-card border-line min-h-14"}`}
+      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent" : "bg-card border-line"} ${minH}`}
     >
       {bg ? <div aria-hidden className="absolute inset-0 bg-black/35" /> : null}
-      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${featured ? "py-3 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
+      {badge ? (
+        <span
+          className="pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm"
+          style={LINK_BADGE_TONE[st.badgeTone ?? "accent"] ?? LINK_BADGE_TONE.accent}
+        >
+          {badge}
+        </span>
+      ) : null}
+      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${featured ? "py-3 pl-3.5 pr-2" : compact ? "py-1.5 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
         {link.imageMode === "thumbnail" && link.imageUrl ? (
           <img src={link.imageUrl} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" referrerPolicy="no-referrer" />
         ) : (

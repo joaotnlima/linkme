@@ -24,7 +24,8 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted pt-2 px-1">{children}</div>;
 }
 
-export function Card({ link, featured, goBase = "", compact = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean }) {
+/** `tile` = narrow grid cell: icon above a two-line title, no copy button. */
+export function Card({ link, featured, goBase = "", compact = false, tile = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean; tile?: boolean }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
   const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; badgePos?: string; badgeStyle?: string; icon?: string };
@@ -59,8 +60,8 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
   const badgeReserve = badge && badgeStyle === "pill" ? (badgePos[0] === "t" ? "pt-5" : "pb-5") : "";
   // A ribbon cuts across its corner: on the left the row starts after it (icon), on
   // the right the copy button moves in.
-  const padLeft = badge && badgeStyle === "ribbon" && badgePos[1] === "l" ? "pl-12" : "pl-3.5";
-  const padRight = badge && badgeStyle === "ribbon" && badgePos[1] === "r" ? "pr-5" : "";
+  const padLeft = badge && badgeStyle === "ribbon" && badgePos[1] === "l" && !tile ? "pl-12" : "pl-3.5";
+  const padRight = badge && badgeStyle === "ribbon" && badgePos[1] === "r" && !tile ? "pr-5" : "";
   return (
     <div
       style={styleVars}
@@ -83,23 +84,23 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
           {badge}
         </span>
       ) : null}
-      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${badgeReserve} ${padLeft} pr-2 ${featured ? "py-3" : compact ? "py-1.5" : "py-2"}`}>
+      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center ${tile ? `flex-col justify-center gap-2 px-3 text-center ${badge && badgeStyle === "pill" ? (badgePos[0] === "t" ? "pt-7 pb-3" : "pt-3 pb-7") : "py-3"}` : `gap-3 ${badgeReserve} ${padLeft} pr-2 ${featured ? "py-3" : compact ? "py-1.5" : "py-2"}`}`}>
         {hideIcon ? null : link.imageMode === "thumbnail" && link.imageUrl ? (
           <img src={link.imageUrl} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <LinkIcon title={link.title} iconUrl={link.iconUrl} iconEmoji={link.iconEmoji} url={link.url} />
         )}
-        <span className="flex flex-col min-w-0">
+        <span className={`flex flex-col min-w-0 ${tile ? "w-full items-center" : ""}`}>
           {badge && badgeStyle === "inline" ? (
             <span className="mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm" style={badgeColors}>
               {badge}
             </span>
           ) : null}
-          <span className={`font-semibold leading-snug ${featured ? "text-[17px]" : "text-base"}`}>{link.title}</span>
-          {link.subtitle ? <span className={`text-[13px] leading-[18px] truncate ${bg ? "text-white/80" : st.textColor ? "opacity-75" : "text-muted"}`}>{link.subtitle}</span> : null}
+          <span className={`font-semibold leading-snug ${tile ? "line-clamp-2 max-w-full break-words text-[15px]" : featured ? "text-[17px]" : "text-base"}`}>{link.title}</span>
+          {link.subtitle ? <span className={`text-[13px] leading-[18px] ${tile ? "line-clamp-2 max-w-full break-words" : "truncate"} ${bg ? "text-white/80" : st.textColor ? "opacity-75" : "text-muted"}`}>{link.subtitle}</span> : null}
         </span>
       </a>
-      <CopyButton url={link.url} campaign={link.slug} label={link.title} />
+      {tile ? null : <CopyButton url={link.url} campaign={link.slug} label={link.title} />}
     </div>
   );
 }

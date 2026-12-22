@@ -4,9 +4,10 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Feed, Link, Post, Settings } from "@/lib/db/schema";
 import { fontStack, googleFamilies, googleFontsHref } from "@/lib/font-options";
-import { renderBackground } from "@/components/public/backgrounds";
+import { Background } from "@/components/public/Background";
 import { LinkIcon } from "@/components/public/Icon";
 import { hostOf } from "@/lib/slug";
+import { badgeToneStyle } from "@/lib/badge";
 
 type Form = Record<string, string>;
 
@@ -15,20 +16,15 @@ const SHAPE: Record<string, string> = { circle: "rounded-full", rounded: "rounde
 const LIGHT = { "--bg": "#f4f3ef", "--card": "#ffffff", "--line": "#e2e0d8", "--ink": "#16161a", "--muted": "#5f5e58", "--tile": "#e9e7e0", "--bg-stroke": "#8a8880", "--bg-opacity": "0.32" } as Record<string, string>;
 const DARK = { "--bg": "#121214", "--card": "#1c1c20", "--line": "#2a2a30", "--ink": "#eceae4", "--muted": "#a3a19a", "--tile": "#2a2a30", "--bg-stroke": "#8c8a83", "--bg-opacity": "0.38" } as Record<string, string>;
 
-// Badge tone swatches for the link preview (mirror of the public Card badge).
-const PV_BADGE_TONE: Record<string, CSSProperties> = {
-  accent: { background: "var(--accent,#c85c3c)", color: "#fff" },
-  promo: { background: "#d2452f", color: "#fff" },
-  new: { background: "#1f9d57", color: "#fff" },
-  neutral: { background: "rgba(20,16,12,.82)", color: "#fff" },
-  soft: { background: "#fff", color: "#1b1714", boxShadow: "0 1px 3px rgba(0,0,0,.2)" },
-};
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const firstHex = (...vals: (string | null | undefined)[]) => vals.find((v) => HEX.test(v ?? "")) as string;
 
 // Live, desktop-only preview of the public page. Reads the Look form on every
-// keystroke so owners see design changes before saving.
+// keystroke so owners see design changes before saving. Screens without that form
+// (the Pages builder) show the saved settings.
 export function LivePreview({ settings, links, feeds = [], posts = [], extras, floatExtras, profileUrl }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; extras?: ReactNode; floatExtras?: ReactNode; profileUrl?: string }) {
   const [f, setF] = useState<Form>({});
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(settings.themeDefault === "dark");
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
 
   useEffect(() => {
@@ -49,10 +45,10 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
   const name = f.displayName ?? settings.displayName;
   const tagline = f.tagline ?? settings.tagline ?? "";
   const bio = f.bio ?? settings.bio ?? "";
-  const accent = (dark ? f.accentDark : f.accentLight) || (dark ? "#3ccba8" : "#0e7c66");
+  const accent = dark ? firstHex(f.accentDark, settings.accentDark, "#3ccba8") : firstHex(f.accentLight, settings.accentLight, "#0e7c66");
   // Mirror the public page: disabled links never render.
   const visible = links.filter((l) => l.enabled);
-  const cards = visible.filter((l) => l.display !== "icon").slice(0, 3);
+  const cards = visible.filter((l) => l.display !== "icon");
   const socials = visible.filter((l) => l.display === "icon").slice(0, 5);
   const shape = SHAPE[f.profileShape ?? settings.profileShape] ?? "rounded-full";
   const layout = device === "desktop" ? (f.layout ?? settings.layout) : (f.layoutMobile ?? settings.layoutMobile);
@@ -136,7 +132,7 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
             color: "var(--ink)",
           }}
         >
-          <div className="absolute inset-0">{renderBackground(f.background ?? settings.background)}</div>
+          <div className="absolute inset-0"><Background variant={f.background ?? settings.background} wallpaper={f.wallpaper ?? settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} /></div>
           <div className={`relative z-10 flex flex-col gap-3 px-4 pt-6 pb-8 ${editorial ? "text-left" : "items-center text-center"}`}>
             {layout === "banner" ? (
               <>
@@ -189,18 +185,7 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
               </div>
             ) : null}
             <div className="w-full flex flex-col gap-2.5 pt-2">
-              {cards.map((l, i) => {
-                const lst = (l.style ?? {}) as { animation?: string; badge?: string; badgeTone?: string };
-                const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(lst.animation ?? "") ? `lk-anim lk-${lst.animation}` : "";
-                const badge = typeof lst.badge === "string" ? lst.badge.trim().slice(0, 10) : "";
-                return (
-                  <div key={l.id} style={cardStyle(i === 0)} className={`pv-card relative flex items-center gap-2.5 overflow-hidden border px-2.5 py-2 ${anim} ${i === 0 ? "bg-accent-soft border-accent" : "bg-card border-line"}`}>
-                    {badge ? <span className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase leading-none shadow-sm" style={PV_BADGE_TONE[lst.badgeTone ?? "accent"] ?? PV_BADGE_TONE.accent}>{badge}</span> : null}
-                    <LinkIcon title={l.title} iconUrl={l.iconUrl} iconEmoji={l.iconEmoji} url={l.url} size={30} />
-                    <span className="text-[13px] font-semibold truncate">{l.title}</span>
-                  </div>
-                );
-              })}
+              {cards.map((l) => <PreviewLinkCard key={l.id} link={l} baseStyle={cardStyle(l.display === "featured")} />)}
               {cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">Your links appear here</div> : null}
             </div>
             {extras ? <div className="w-full pt-1">{extras}</div> : null}
@@ -213,6 +198,45 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Scaled-down mirror of the public <Card>: per-link colours, icon, animation and
+ *  the badge in its chosen corner + direction. */
+function PreviewLinkCard({ link, baseStyle }: { link: Link; baseStyle: CSSProperties }) {
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; badgePos?: string; badgeStyle?: string; icon?: string };
+  const featured = link.display === "featured";
+  const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
+  const badge = typeof st.badge === "string" ? st.badge.trim().slice(0, 10) : "";
+  const pos = (["tl", "tr", "bl", "br"].includes(st.badgePos ?? "") ? st.badgePos : "tl") as "tl" | "tr" | "bl" | "br";
+  const kind = st.badgeStyle === "ribbon" || st.badgeStyle === "inline" ? st.badgeStyle : "pill";
+  const colors = badgeToneStyle(st.badgeTone);
+  const pillCorner = { tl: "top-1 left-1.5", tr: "top-1 right-1.5", bl: "bottom-1 left-1.5", br: "bottom-1 right-1.5" }[pos];
+  const ribbonCorner = {
+    tl: "top-[7px] -left-[26px] -rotate-45",
+    tr: "top-[7px] -right-[26px] rotate-45",
+    bl: "bottom-[7px] -left-[26px] rotate-45",
+    br: "bottom-[7px] -right-[26px] -rotate-45",
+  }[pos];
+  const reserve = badge && kind === "pill" ? (pos[0] === "t" ? "pt-5 pb-2" : "pt-2 pb-5") : "py-2";
+  const style: CSSProperties = {
+    ...baseStyle,
+    ...(st.bg ? { background: st.bg } : {}),
+    ...(st.textColor ? { color: st.textColor } : {}),
+    ...(st.radius != null ? { borderRadius: st.radius } : {}),
+    ...(st.border ? { borderColor: st.border } : {}),
+  };
+  return (
+    <div style={style} className={`pv-card relative flex items-center gap-2.5 overflow-hidden border px-2.5 text-left ${reserve} ${anim} ${featured ? "bg-accent-soft border-accent" : "bg-card border-line"}`}>
+      {badge && kind === "pill" ? <span className={`pointer-events-none absolute z-10 rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase leading-none shadow-sm ${pillCorner}`} style={colors}>{badge}</span> : null}
+      {badge && kind === "ribbon" ? <span className={`pointer-events-none absolute z-10 w-[86px] py-0.5 text-center text-[7px] font-bold uppercase leading-none shadow ${ribbonCorner}`} style={colors}>{badge}</span> : null}
+      {st.icon === "none" ? null : <LinkIcon title={link.title} iconUrl={link.iconUrl} iconEmoji={link.iconEmoji} url={link.url} size={30} />}
+      <span className="flex min-w-0 flex-col">
+        {badge && kind === "inline" ? <span className="mb-0.5 inline-flex w-fit rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase leading-none shadow-sm" style={colors}>{badge}</span> : null}
+        <span className="truncate text-[13px] font-semibold">{link.title}</span>
+        {link.subtitle ? <span className={`truncate text-[11px] ${st.textColor ? "opacity-75" : "text-muted"}`}>{link.subtitle}</span> : null}
+      </span>
     </div>
   );
 }

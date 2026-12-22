@@ -57,10 +57,14 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
   }[badgePos];
   // A corner pill reserves space on its side so it never covers the content.
   const badgeReserve = badge && badgeStyle === "pill" ? (badgePos[0] === "t" ? "pt-5" : "pb-5") : "";
+  // A ribbon cuts across its corner: on the left the row starts after it (icon), on
+  // the right the copy button moves in.
+  const padLeft = badge && badgeStyle === "ribbon" && badgePos[1] === "l" ? "pl-12" : "pl-3.5";
+  const padRight = badge && badgeStyle === "ribbon" && badgePos[1] === "r" ? "pr-5" : "";
   return (
     <div
       style={styleVars}
-      className={`card-hover cz-radius cz-surface ${ownBg ? "cz-own-bg" : ""} relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent" : "bg-card border-line"} ${minH}`}
+      className={`card-hover cz-radius cz-surface ${ownBg ? "cz-own-bg" : ""} relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent" : "bg-card border-line"} ${minH} ${padRight}`}
     >
       {bg ? <div aria-hidden className="absolute inset-0 bg-black/35" /> : null}
       {badge && badgeStyle === "pill" ? (
@@ -79,7 +83,7 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
           {badge}
         </span>
       ) : null}
-      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${badgeReserve} ${featured ? "py-3 pl-3.5 pr-2" : compact ? "py-1.5 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
+      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${badgeReserve} ${padLeft} pr-2 ${featured ? "py-3" : compact ? "py-1.5" : "py-2"}`}>
         {hideIcon ? null : link.imageMode === "thumbnail" && link.imageUrl ? (
           <img src={link.imageUrl} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" referrerPolicy="no-referrer" />
         ) : (

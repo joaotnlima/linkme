@@ -228,7 +228,7 @@ function PreviewLinkCard({ link, baseStyle }: { link: Link; baseStyle: CSSProper
     ...(st.border ? { borderColor: st.border } : {}),
   };
   return (
-    <div style={style} className={`pv-card relative flex items-center gap-2.5 overflow-hidden border px-2.5 text-left ${reserve} ${anim} ${featured ? "bg-accent-soft border-accent" : "bg-card border-line"}`}>
+    <div style={style} className={`pv-card relative flex items-center gap-2.5 overflow-hidden border text-left ${badge && kind === "ribbon" && pos[1] === "r" ? "pr-8" : "pr-2.5"} ${badge && kind === "ribbon" && pos[1] === "l" ? "pl-8" : "pl-2.5"} ${reserve} ${anim} ${featured ? "bg-accent-soft border-accent" : "bg-card border-line"}`}>
       {badge && kind === "pill" ? <span className={`pointer-events-none absolute z-10 rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase leading-none shadow-sm ${pillCorner}`} style={colors}>{badge}</span> : null}
       {badge && kind === "ribbon" ? <span className={`pointer-events-none absolute z-10 w-[86px] py-0.5 text-center text-[7px] font-bold uppercase leading-none shadow ${ribbonCorner}`} style={colors}>{badge}</span> : null}
       {st.icon === "none" ? null : <LinkIcon title={link.title} iconUrl={link.iconUrl} iconEmoji={link.iconEmoji} url={link.url} size={30} />}

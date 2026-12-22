@@ -41,9 +41,12 @@ export const linkInput = z.object({
       border: z.string().trim().max(32).optional(),
       // Looping attention animation for the button (empty = none).
       animation: z.enum(["shine", "glow", "shake", "pulse", "bounce"]).optional(),
-      // Highlight badge pill: short label + colour tone.
+      // Highlight badge: short label + colour tone, with a corner and a direction
+      // (pill = corner chip, ribbon = angled corner banner, inline = chip in flow).
       badge: z.string().trim().max(10).optional(),
       badgeTone: z.enum(["accent", "promo", "new", "neutral", "soft"]).optional(),
+      badgePos: z.enum(["tl", "tr", "bl", "br"]).optional(),
+      badgeStyle: z.enum(["pill", "ribbon", "inline"]).optional(),
       // "none" renders the link with no icon tile (text only).
       icon: z.enum(["none"]).optional(),
     })

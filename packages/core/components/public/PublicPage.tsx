@@ -35,7 +35,8 @@ const LINK_BADGE_TONE: Record<string, React.CSSProperties> = {
 export function Card({ link, featured, goBase = "", compact = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
-  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string };
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; icon?: string };
+  const hideIcon = st.icon === "none"; // render the link with no icon tile (text only)
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
   const styleVars: React.CSSProperties = {
     ...(st.bg ? { background: st.bg } : {}),
@@ -62,7 +63,7 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
         </span>
       ) : null}
       <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${featured ? "py-3 pl-3.5 pr-2" : compact ? "py-1.5 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
-        {link.imageMode === "thumbnail" && link.imageUrl ? (
+        {hideIcon ? null : link.imageMode === "thumbnail" && link.imageUrl ? (
           <img src={link.imageUrl} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <LinkIcon title={link.title} iconUrl={link.iconUrl} iconEmoji={link.iconEmoji} url={link.url} />

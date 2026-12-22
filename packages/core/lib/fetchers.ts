@@ -96,6 +96,21 @@ export async function fetchIconFor(linkId: string, url: string): Promise<string 
   return null;
 }
 
+/** A page's title + meta/OG description, parsed from the <head> only — no image
+ *  download. Cheap companion to fetchIconFor for prefilling a link's subtitle. */
+export async function fetchPageMeta(url: string): Promise<{ title?: string; description?: string }> {
+  if (!/^https?:\/\//i.test(url)) return {};
+  const page = await fetchWithLimit(url, "text/html");
+  if (!page || !page.type.includes("html")) return {};
+  const { meta, title } = parseHead(new TextDecoder().decode(page.buf), page.finalUrl || url);
+  const t = meta["og:title"] || meta["twitter:title"] || title;
+  const description = meta["og:description"] || meta["description"] || meta["twitter:description"];
+  const out: { title?: string; description?: string } = {};
+  if (t) out.title = t.trim().slice(0, 200);
+  if (description) out.description = description.trim().slice(0, 400);
+  return out;
+}
+
 export type OgResult = { title?: string; excerpt?: string; imageUrl?: string; publishedAt?: Date; blocked: boolean };
 
 /** OpenGraph for a post URL. `blocked: true` when the site refused us (LinkedIn does this often). */

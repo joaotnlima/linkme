@@ -35,7 +35,7 @@ const LINK_BADGE_TONE: Record<string, React.CSSProperties> = {
 export function Card({ link, featured, goBase = "", compact = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
-  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; icon?: string };
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; badgePos?: string; badgeStyle?: string; icon?: string };
   const hideIcon = st.icon === "none"; // render the link with no icon tile (text only)
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
   const styleVars: React.CSSProperties = {
@@ -48,27 +48,54 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
   const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
   const badge = typeof st.badge === "string" ? st.badge.trim().slice(0, 10) : "";
   const minH = featured ? "min-h-[72px]" : compact ? "min-h-11" : "min-h-14";
+  // Badge placement + direction. pos = which corner; style = pill (corner chip),
+  // ribbon (angled corner banner) or inline (a chip in the content flow).
+  const badgePos = (["tl", "tr", "bl", "br"].includes(st.badgePos ?? "") ? st.badgePos : "tl") as "tl" | "tr" | "bl" | "br";
+  const badgeStyle = (["pill", "ribbon", "inline"].includes(st.badgeStyle ?? "") ? st.badgeStyle : "pill") as "pill" | "ribbon" | "inline";
+  const badgeToneStyle = LINK_BADGE_TONE[st.badgeTone ?? "accent"] ?? LINK_BADGE_TONE.accent;
+  const pillCorner = { tl: "top-1.5 left-1.5", tr: "top-1.5 right-1.5", bl: "bottom-1.5 left-1.5", br: "bottom-1.5 right-1.5" }[badgePos];
+  const ribbonCorner = {
+    tl: "top-[9px] -left-[32px] -rotate-45",
+    tr: "top-[9px] -right-[32px] rotate-45",
+    bl: "bottom-[9px] -left-[32px] rotate-45",
+    br: "bottom-[9px] -right-[32px] -rotate-45",
+  }[badgePos];
+  // A corner pill reserves space on its side so it never covers the content.
+  const badgeReserve = badge && badgeStyle === "pill" ? (badgePos[0] === "t" ? "pt-5" : "pb-5") : "";
   return (
     <div
       style={styleVars}
       className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent" : "bg-card border-line"} ${minH}`}
     >
       {bg ? <div aria-hidden className="absolute inset-0 bg-black/35" /> : null}
-      {badge ? (
+      {badge && badgeStyle === "pill" ? (
         <span
-          className="pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm"
-          style={LINK_BADGE_TONE[st.badgeTone ?? "accent"] ?? LINK_BADGE_TONE.accent}
+          className={`pointer-events-none absolute ${pillCorner} z-10 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm`}
+          style={badgeToneStyle}
         >
           {badge}
         </span>
       ) : null}
-      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${featured ? "py-3 pl-3.5 pr-2" : compact ? "py-1.5 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
+      {badge && badgeStyle === "ribbon" ? (
+        <span
+          className={`pointer-events-none absolute ${ribbonCorner} z-10 w-[108px] text-center text-[9px] font-bold uppercase leading-none tracking-wide py-1 shadow`}
+          style={badgeToneStyle}
+        >
+          {badge}
+        </span>
+      ) : null}
+      <a href={href} rel="noopener" className={`relative flex-1 min-w-0 flex items-center gap-3 ${badgeReserve} ${featured ? "py-3 pl-3.5 pr-2" : compact ? "py-1.5 pl-3.5 pr-2" : "py-2 pl-3.5 pr-2"}`}>
         {hideIcon ? null : link.imageMode === "thumbnail" && link.imageUrl ? (
           <img src={link.imageUrl} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <LinkIcon title={link.title} iconUrl={link.iconUrl} iconEmoji={link.iconEmoji} url={link.url} />
         )}
         <span className="flex flex-col min-w-0">
+          {badge && badgeStyle === "inline" ? (
+            <span className="mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm" style={badgeToneStyle}>
+              {badge}
+            </span>
+          ) : null}
           <span className={`font-semibold leading-snug ${featured ? "text-[17px]" : "text-base"}`}>{link.title}</span>
           {link.subtitle ? <span className={`text-[13px] leading-[18px] truncate ${bg ? "text-white/80" : "text-muted"}`}>{link.subtitle}</span> : null}
         </span>

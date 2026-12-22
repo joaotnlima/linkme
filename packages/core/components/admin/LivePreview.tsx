@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Feed, Link, Post, Settings } from "@/lib/db/schema";
 import { fontStack, googleFamilies, googleFontsHref } from "@/lib/font-options";
 import { Background } from "@/components/public/Background";
+import { OWN_BG_CSS } from "@/components/public/Customize";
 import { LinkIcon } from "@/components/public/Icon";
 import { hostOf } from "@/lib/slug";
 import { badgeToneStyle } from "@/lib/badge";
@@ -21,8 +22,10 @@ const firstHex = (...vals: (string | null | undefined)[]) => vals.find((v) => HE
 
 // Live, desktop-only preview of the public page. Reads the Look form on every
 // keystroke so owners see design changes before saving. Screens without that form
-// (the Pages builder) show the saved settings.
-export function LivePreview({ settings, links, feeds = [], posts = [], extras, floatExtras, profileUrl }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; extras?: ReactNode; floatExtras?: ReactNode; profileUrl?: string }) {
+// (the Pages builder) show the saved settings. A host that owns the page body passes
+// its real public components as `body` (null = empty page): they replace the simplified
+// link list and render at phone scale, with clicks disabled.
+export function LivePreview({ settings, links, feeds = [], posts = [], body, extras, floatExtras, profileUrl }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; body?: ReactNode; extras?: ReactNode; floatExtras?: ReactNode; profileUrl?: string }) {
   const [f, setF] = useState<Form>({});
   const [dark, setDark] = useState(settings.themeDefault === "dark");
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
@@ -119,10 +122,14 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
           className="relative w-full h-full overflow-y-auto"
           data-btn={f.buttonStyle ?? settings.buttonStyle}
           data-btnr={f.buttonRadius ?? settings.buttonRadius}
+          data-btnbd={bbd}
+          data-btnsh={bsh}
           data-btnhv={bhv}
           style={{
             ...(dark ? DARK : LIGHT),
             ...hoverVars,
+            ...(HEX.test(bbg) ? { ["--btn-bg" as string]: bbg } : {}),
+            ...(HEX.test(fbg) ? { ["--feat-bg" as string]: fbg } : {}),
             ["--accent" as string]: accent,
             ["--accent-soft" as string]: `color-mix(in srgb, ${accent} ${dark ? 22 : 14}%, ${dark ? "#1c1c20" : "#ffffff"})`,
             ["--font-body" as string]: fontStack(f.fontBody ?? settings.fontBody),
@@ -184,10 +191,17 @@ export function LivePreview({ settings, links, feeds = [], posts = [], extras, f
                 ))}
               </div>
             ) : null}
+            {body ? (
+              <div className="w-full pt-2 text-left">
+                <style dangerouslySetInnerHTML={{ __html: OWN_BG_CSS }} />
+                <div className="flex flex-col gap-5" style={{ zoom: device === "desktop" ? 0.7 : 0.8 }} onClickCapture={(e) => { e.preventDefault(); e.stopPropagation(); }}>{body}</div>
+              </div>
+            ) : (
             <div className="w-full flex flex-col gap-2.5 pt-2">
-              {cards.map((l) => <PreviewLinkCard key={l.id} link={l} baseStyle={cardStyle(l.display === "featured")} />)}
-              {cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">Your links appear here</div> : null}
+              {body === undefined && cards.map((l) => <PreviewLinkCard key={l.id} link={l} baseStyle={cardStyle(l.display === "featured")} />)}
+              {body === null || cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">Your links appear here</div> : null}
             </div>
+            )}
             {extras ? <div className="w-full pt-1">{extras}</div> : null}
             <PreviewFeeds feeds={feeds} posts={posts} />
             {floatExtras ? (

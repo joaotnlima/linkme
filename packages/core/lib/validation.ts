@@ -27,6 +27,8 @@ export const linkInput = z.object({
   enabled: z.boolean().default(true),
   slug: slugSchema.optional().or(z.literal("")),
   iconEmoji: z.string().trim().max(8).optional().or(z.literal("")),
+  // An explicit favicon/icon image URL (overrides the auto-fetched brand icon).
+  iconUrl: optUrl,
   // Per-link image + visual overrides. `style` keys are CSS values; omit a key to
   // inherit the page's global look. `imageMode` decides how `imageUrl` is used.
   imageUrl: optUrl,
@@ -39,6 +41,11 @@ export const linkInput = z.object({
       border: z.string().trim().max(32).optional(),
       // Looping attention animation for the button (empty = none).
       animation: z.enum(["shine", "glow", "shake", "pulse", "bounce"]).optional(),
+      // Highlight badge pill: short label + colour tone.
+      badge: z.string().trim().max(10).optional(),
+      badgeTone: z.enum(["accent", "promo", "new", "neutral", "soft"]).optional(),
+      // "none" renders the link with no icon tile (text only).
+      icon: z.enum(["none"]).optional(),
     })
     .partial()
     .optional(),

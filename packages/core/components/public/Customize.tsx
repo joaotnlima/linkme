@@ -36,6 +36,8 @@ export function Customize({ settings }: { settings: Settings }) {
   const css =
     `:root{--accent:${al};--accent-soft:color-mix(in srgb, ${al} 14%, #ffffff)}` +
     `html[data-theme="dark"]{--accent:${ad};--accent-soft:color-mix(in srgb, ${ad} 22%, #1c1c20)}` +
+    // A link's own background beats the page-wide button style (repeated class = specificity).
+    `.cz-surface.cz-own-bg.cz-own-bg.cz-own-bg{background:var(--own-bg)!important}` +
     // Per-link attention animations (link.style.animation). The card is already
     // position:relative + overflow-hidden, so the shine gloss clips to its shape.
     `.lk-shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:lk-shine 3.2s ease-in-out infinite;pointer-events:none}` +

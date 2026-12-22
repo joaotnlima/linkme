@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { badgeToneStyle } from "@/lib/badge";
 import { Fragment } from "react";
 import type { Feed, Link, Post, Settings } from "@/lib/db/schema";
 import { Background } from "./Background";
@@ -23,27 +24,21 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted pt-2 px-1">{children}</div>;
 }
 
-/** Highlight-badge colours by tone (shared vocabulary with Smart Cards). */
-const LINK_BADGE_TONE: Record<string, React.CSSProperties> = {
-  accent: { background: "var(--accent,#c85c3c)", color: "#fff" },
-  promo: { background: "#d2452f", color: "#fff" },
-  new: { background: "#1f9d57", color: "#fff" },
-  neutral: { background: "rgba(20,16,12,.82)", color: "#fff" },
-  soft: { background: "#fff", color: "#1b1714", boxShadow: "0 1px 3px rgba(0,0,0,.2)" },
-};
-
 export function Card({ link, featured, goBase = "", compact = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
   const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; badgePos?: string; badgeStyle?: string; icon?: string };
   const hideIcon = st.icon === "none"; // render the link with no icon tile (text only)
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
+  // Painted by .cz-own-bg (Customize.tsx): the page-wide button rules are !important,
+  // so a plain inline background would lose to them.
+  const ownBg = bg ? `url("${bg}") center / cover` : st.bg;
   const styleVars: React.CSSProperties = {
-    ...(st.bg ? { background: st.bg } : {}),
+    ...(ownBg ? { ["--own-bg" as string]: ownBg } : {}),
     ...(st.textColor ? { color: st.textColor } : {}),
     ...(st.radius != null ? { borderRadius: st.radius } : {}),
     ...(st.border ? { borderColor: st.border } : {}),
-    ...(bg ? { backgroundImage: `url(${bg})`, backgroundSize: "cover", backgroundPosition: "center", color: st.textColor || "#fff" } : {}),
+    ...(bg ? { color: st.textColor || "#fff" } : {}),
   };
   const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
   const badge = typeof st.badge === "string" ? st.badge.trim().slice(0, 10) : "";
@@ -52,7 +47,7 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
   // ribbon (angled corner banner) or inline (a chip in the content flow).
   const badgePos = (["tl", "tr", "bl", "br"].includes(st.badgePos ?? "") ? st.badgePos : "tl") as "tl" | "tr" | "bl" | "br";
   const badgeStyle = (["pill", "ribbon", "inline"].includes(st.badgeStyle ?? "") ? st.badgeStyle : "pill") as "pill" | "ribbon" | "inline";
-  const badgeToneStyle = LINK_BADGE_TONE[st.badgeTone ?? "accent"] ?? LINK_BADGE_TONE.accent;
+  const badgeColors = badgeToneStyle(st.badgeTone);
   const pillCorner = { tl: "top-1.5 left-1.5", tr: "top-1.5 right-1.5", bl: "bottom-1.5 left-1.5", br: "bottom-1.5 right-1.5" }[badgePos];
   const ribbonCorner = {
     tl: "top-[9px] -left-[32px] -rotate-45",
@@ -65,13 +60,13 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
   return (
     <div
       style={styleVars}
-      className={`card-hover cz-radius cz-surface relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent" : "bg-card border-line"} ${minH}`}
+      className={`card-hover cz-radius cz-surface ${ownBg ? "cz-own-bg" : ""} relative flex items-stretch overflow-hidden rounded-2xl border ${anim} ${featured ? "cz-featured bg-accent-soft border-accent" : "bg-card border-line"} ${minH}`}
     >
       {bg ? <div aria-hidden className="absolute inset-0 bg-black/35" /> : null}
       {badge && badgeStyle === "pill" ? (
         <span
           className={`pointer-events-none absolute ${pillCorner} z-10 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm`}
-          style={badgeToneStyle}
+          style={badgeColors}
         >
           {badge}
         </span>
@@ -79,7 +74,7 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
       {badge && badgeStyle === "ribbon" ? (
         <span
           className={`pointer-events-none absolute ${ribbonCorner} z-10 w-[108px] text-center text-[9px] font-bold uppercase leading-none tracking-wide py-1 shadow`}
-          style={badgeToneStyle}
+          style={badgeColors}
         >
           {badge}
         </span>
@@ -92,12 +87,12 @@ export function Card({ link, featured, goBase = "", compact = false }: { link: L
         )}
         <span className="flex flex-col min-w-0">
           {badge && badgeStyle === "inline" ? (
-            <span className="mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm" style={badgeToneStyle}>
+            <span className="mb-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide shadow-sm" style={badgeColors}>
               {badge}
             </span>
           ) : null}
           <span className={`font-semibold leading-snug ${featured ? "text-[17px]" : "text-base"}`}>{link.title}</span>
-          {link.subtitle ? <span className={`text-[13px] leading-[18px] truncate ${bg ? "text-white/80" : "text-muted"}`}>{link.subtitle}</span> : null}
+          {link.subtitle ? <span className={`text-[13px] leading-[18px] truncate ${bg ? "text-white/80" : st.textColor ? "opacity-75" : "text-muted"}`}>{link.subtitle}</span> : null}
         </span>
       </a>
       <CopyButton url={link.url} campaign={link.slug} label={link.title} />

@@ -139,7 +139,7 @@ export function LivePreview({ settings, links, feeds = [], posts = [], body, ext
             color: "var(--ink)",
           }}
         >
-          <div className="absolute inset-0"><Background variant={f.background ?? settings.background} wallpaper={f.wallpaper ?? settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} /></div>
+          <div className="sticky top-0 h-0"><div className="absolute inset-x-0 top-0 h-[588px]"><Background variant={f.background ?? settings.background} wallpaper={f.wallpaper ?? settings.wallpaper} imageUrl={settings.wallpaperImageUrl} imageDesktopUrl={settings.wallpaperImageDesktopUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} frame={device} /></div></div>
           <div className={`relative z-10 flex flex-col gap-3 px-4 pt-6 pb-8 ${editorial ? "text-left" : "items-center text-center"}`}>
             {layout === "banner" ? (
               <>

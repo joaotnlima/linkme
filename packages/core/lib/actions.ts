@@ -12,6 +12,7 @@ import { ingestPost } from "@/lib/ingest";
 import { sniffImage } from "@/lib/images";
 import { assertPublicUrl } from "@/lib/safe-fetch";
 import { putPublicFile } from "@/lib/storage";
+import { MAX_UPLOAD_BYTES } from "@/lib/image-compress";
 import { env } from "@/lib/env";
 
 const { settings, feeds, linksTable, posts } = schema;
@@ -274,6 +275,7 @@ export async function updateSettings(_prev: ActionResult | null, fd: FormData): 
       wallpaperColor: str(fd, "wallpaperColor"),
       wallpaperColor2: str(fd, "wallpaperColor2"),
       wallpaperImageUrl: str(fd, "wallpaperImageUrl"),
+      wallpaperImageDesktopUrl: str(fd, "wallpaperImageDesktopUrl"),
       wallpaperVideoUrl: str(fd, "wallpaperVideoUrl"),
       profileShape: str(fd, "profileShape") || "circle",
       bannerHeight: str(fd, "bannerHeight") || "md",
@@ -296,7 +298,7 @@ export async function updateSettings(_prev: ActionResult | null, fd: FormData): 
     // and are NOT part of the Look settings form. A Look save must not clobber them:
     // only write each one when the submitted form actually carried it. Otherwise the
     // DB value is preserved (fixes the image background being wiped on every save).
-    for (const k of ["wallpaperImageUrl", "wallpaperColor", "wallpaperColor2", "wallpaperVideoUrl", "logoUrl"] as const) {
+    for (const k of ["wallpaperImageUrl", "wallpaperImageDesktopUrl", "wallpaperColor", "wallpaperColor2", "wallpaperVideoUrl", "logoUrl"] as const) {
       if (fd.has(k)) set[k] = (input[k] as string) || null;
       else delete set[k];
     }
@@ -384,49 +386,54 @@ export async function setBanner(_prev: ActionResult | null, fd: FormData): Promi
   }
 }
 
-// Background image ("wallpaper = image"). Mirrors setBanner's upload/URL plumbing;
-// also persists the legibility scrim (wallpaperDim) and blur toggle on every submit.
+// Background image or GIF ("wallpaper = image"): one for tall screens and an optional
+// one for wide screens, each as a file or a URL. The fade (wallpaperDim) and blur are
+// saved on every submit.
+const WALLPAPER_SLOTS = [
+  { column: "wallpaperImageUrl", file: "wallpaper", url: "url", clear: "clear" },
+  { column: "wallpaperImageDesktopUrl", file: "wallpaperDesktop", url: "urlDesktop", clear: "clearDesktop" },
+] as const;
+
 export async function setWallpaperImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
     await requireOwner();
     const tenantId = await currentTenantId();
     const db = await getDb();
+    const current = await db.query.settings.findFirst({ where: eq(settings.tenantId, tenantId) });
 
-    // Scrim + blur ride along on every save, independent of the image itself.
-    const dimRaw = Number.parseInt(str(fd, "wallpaperDim") || "", 10);
-    const base: { wallpaperDim?: number; wallpaperBlur: boolean } = {
+    const patch: Partial<typeof settings.$inferInsert> = {
       wallpaperBlur: fd.get("wallpaperBlur") === "on" || fd.get("wallpaperBlur") === "1",
     };
-    if (Number.isFinite(dimRaw)) base.wallpaperDim = Math.min(80, Math.max(0, dimRaw));
+    const dim = Number.parseInt(str(fd, "wallpaperDim"), 10);
+    if (Number.isFinite(dim)) patch.wallpaperDim = Math.min(80, Math.max(0, dim));
 
-    if (fd.get("clear") === "1") {
-      // Drop the image and fall back to the animated pattern.
-      await db.update(settings).set({ ...base, wallpaperImageUrl: null, wallpaper: "animated" }).where(eq(settings.tenantId, tenantId));
-      publish(tenantId);
-      return { ok: true };
+    let cleared = false;
+    for (const slot of WALLPAPER_SLOTS) {
+      if (fd.get(slot.clear) === "1") {
+        patch[slot.column] = null;
+        cleared = true;
+        continue;
+      }
+      const file = fd.get(slot.file);
+      const url = str(fd, slot.url).trim();
+      if (file instanceof File && file.size > 0) {
+        if (file.size > MAX_UPLOAD_BYTES) return { ok: false, error: "Keep it under 4 MB." };
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const kind = sniffImage(bytes);
+        if (!kind || kind.ext === "ico") return { ok: false, error: "Use a PNG, JPEG, GIF or WebP image." };
+        patch[slot.column] = await putPublicFile(`wallpaper/bg-${crypto.randomUUID()}.${kind.ext}`, bytes, kind.type);
+      } else if (url && url !== current?.[slot.column]) {
+        if (!/^https?:\/\/\S+$/i.test(url)) return { ok: false, error: "Use a link that starts with https://" };
+        patch[slot.column] = url;
+      }
     }
 
-    const file = fd.get("wallpaper");
-    if (file instanceof File && file.size > 0) {
-      if (file.size > 8 * 1024 * 1024) return { ok: false, error: "Keep it under 8 MB." };
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const kind = sniffImage(bytes);
-      if (!kind || kind.ext === "ico") return { ok: false, error: "Use a PNG, JPEG, GIF or WebP image." };
-      const url = await putPublicFile(`wallpaper/bg-${Date.now()}.${kind.ext}`, bytes, kind.type);
-      await db.update(settings).set({ ...base, wallpaperImageUrl: url, wallpaper: "image" }).where(eq(settings.tenantId, tenantId));
-      publish(tenantId);
-      return { ok: true };
-    }
+    // Removing the last image goes back to the pattern; removing one of two changes nothing else.
+    const left = { ...current, ...patch };
+    if (!left.wallpaperImageUrl && !left.wallpaperImageDesktopUrl) patch.wallpaper = "animated";
+    else if (!cleared) patch.wallpaper = "image";
 
-    const url = str(fd, "url");
-    if (url) {
-      await db.update(settings).set({ ...base, wallpaperImageUrl: url, wallpaper: "image" }).where(eq(settings.tenantId, tenantId));
-      publish(tenantId);
-      return { ok: true };
-    }
-
-    // No image change — just persist scrim/blur (e.g. the user only moved the slider).
-    await db.update(settings).set(base).where(eq(settings.tenantId, tenantId));
+    await db.update(settings).set(patch).where(eq(settings.tenantId, tenantId));
     publish(tenantId);
     return { ok: true };
   } catch (e) {

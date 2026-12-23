@@ -18,7 +18,8 @@ export function DesignFields({ settings }: { settings: Settings }) {
         <select id="themeDefault" name="themeDefault" defaultValue={settings.themeDefault} className={inputCls}><option value="auto">Auto (by local time)</option><option value="light">Light</option><option value="dark">Dark</option></select>
       </Field>
       <DesignControls settings={settings} />
-      <BackgroundPicker value={settings.background} wallpaper={settings.wallpaper} />
+      {/* Keyed on what the image form saves: a stale picker would switch the page back to the pattern on the next save. */}
+      <BackgroundPicker key={`${settings.wallpaper}|${settings.wallpaperImageUrl}|${settings.wallpaperImageDesktopUrl}`} value={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl ?? settings.wallpaperImageDesktopUrl} />
     </div>
   );
 }

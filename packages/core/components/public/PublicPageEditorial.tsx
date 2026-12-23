@@ -34,11 +34,11 @@ export function PublicPageEditorial({
   const headline = settings.tagline || settings.displayName;
 
   return (
-    <main {...customMainProps(settings)} className="relative flex-1 overflow-hidden" data-theme-default={settings.themeDefault}>
+    <main {...customMainProps(settings)} className="relative flex-1 overflow-clip" data-theme-default={settings.themeDefault}>
       <script dangerouslySetInnerHTML={{ __html: `(function(){var d=${JSON.stringify(settings.themeDefault)};var e=document.documentElement;e.setAttribute('data-theme-default',d);if(d==='dark'||d==='light'){e.setAttribute('data-theme',d);try{localStorage.removeItem('theme');}catch(x){}}})();` }} />
       <Customize settings={settings} />
-      <div className="absolute inset-0" style={{ opacity: 0.5 }}>
-        <Background variant={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} />
+      <div className="absolute inset-0" style={{ opacity: settings.wallpaper === "image" ? 1 : 0.5 }}>
+        <Background variant={settings.background} wallpaper={settings.wallpaper} imageUrl={settings.wallpaperImageUrl} imageDesktopUrl={settings.wallpaperImageDesktopUrl} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[960px] px-4 pt-4 pb-10 md:px-8 md:pt-6">

@@ -99,6 +99,13 @@
       "when": 1795783882526,
       "tag": "0013_link_style_image",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797984757634,
+      "tag": "0014_wallpaper_image",
+      "breakpoints": true
     }
   ]
 }

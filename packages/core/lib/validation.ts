@@ -82,6 +82,7 @@ export const settingsInput = z.object({
   wallpaperColor: optUrl,
   wallpaperColor2: optUrl,
   wallpaperImageUrl: optUrl,
+  wallpaperImageDesktopUrl: optUrl,
   wallpaperVideoUrl: optUrl,
   profileShape: z.enum(["circle", "rounded", "squircle", "burst"]).default("circle"),
   bannerUrl: optUrl,

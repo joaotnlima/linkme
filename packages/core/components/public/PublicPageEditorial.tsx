@@ -28,7 +28,8 @@ export function PublicPageEditorial({
   floatSlots,
   goBase = "",
   bioTabs,
-}: PageData & { slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode }) {
+  credit,
+}: PageData & { slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode; /** The author credit; see MadeBy. */ credit?: boolean }) {
   const lead = settings.leadLinkId ? links.find((l) => l.id === settings.leadLinkId) ?? null : null;
   const socials = links.filter((l) => l.display === "icon");
   const headline = settings.tagline || settings.displayName;
@@ -94,7 +95,7 @@ export function PublicPageEditorial({
           )}
         </div>
 
-        <MadeBy footer={settings.footer || null} />
+        <MadeBy footer={settings.footer || null} credit={credit} />
       </div>
       {floatSlots?.length ? (
         <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-3">{floatSlots.map((n, i) => <Fragment key={i}>{n}</Fragment>)}</div>

@@ -288,7 +288,8 @@ export function PublicPage({
   floatSlots,
   goBase = "",
   bioTabs,
-}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode }) {
+  credit,
+}: PageData & { forceLayout?: string; slots?: InlineSlot[]; floatSlots?: React.ReactNode[]; goBase?: string; bioTabs?: React.ReactNode; /** The author credit; see MadeBy. */ credit?: boolean }) {
   const activeLayout = forceLayout ?? settings.layout;
   const fullBleed = ["hero", "banner", "callout"].includes(activeLayout);
   const share = (
@@ -325,7 +326,7 @@ export function PublicPage({
           ) : (
             <PublicBody feeds={feeds} links={links} posts={posts} slots={slots} goBase={goBase} />
           )}
-          <MadeBy footer={settings.footer || null} />
+          <MadeBy footer={settings.footer || null} credit={credit} />
         </div>
       </div>
       {floatSlots?.length ? (

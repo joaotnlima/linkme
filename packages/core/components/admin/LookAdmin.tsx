@@ -5,6 +5,7 @@ import type { Feed, Link, Post, Settings } from "@/lib/db/schema";
 import { updateSettings } from "@/lib/actions";
 import { ActionForm, Status } from "./ui";
 import { BannerImage } from "./BannerImage";
+import { WallpaperImage } from "./WallpaperImage";
 import { LivePreview } from "./LivePreview";
 import { ProfilePhotoForm } from "./ProfilePhotoForm";
 import { ContentFields } from "./ContentFields";
@@ -31,6 +32,7 @@ export function LookAdmin({ settings, feeds, links, posts, hasInstagram }: Props
 
         {tab === "content" ? <ProfilePhotoForm settings={settings} /> : null}
         {tab === "design" ? <BannerImage url={settings.bannerUrl} videoUrl={settings.bannerVideoUrl} /> : null}
+        {tab === "design" ? <WallpaperImage url={settings.wallpaperImageUrl} desktopUrl={settings.wallpaperImageDesktopUrl} active={settings.wallpaper === "image"} dark={settings.themeDefault === "dark"} dim={settings.wallpaperDim} blur={settings.wallpaperBlur} /> : null}
 
         <ActionForm id="look-form" action={updateSettings} className="flex flex-col gap-3.5">
           {(state, pending) => {

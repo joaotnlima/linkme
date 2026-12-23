@@ -76,9 +76,10 @@ export const settings = links.table("settings", {
   wallpaper: text("wallpaper").notNull().default("animated"), // animated | solid | gradient | image | video
   wallpaperColor: text("wallpaper_color"), // solid fill / gradient stop 1
   wallpaperColor2: text("wallpaper_color2"), // gradient stop 2
-  wallpaperImageUrl: text("wallpaper_image_url"),
+  wallpaperImageUrl: text("wallpaper_image_url"), // image or GIF for tall screens (and wide ones without their own)
+  wallpaperImageDesktopUrl: text("wallpaper_image_desktop_url"), // optional image or GIF for wide screens
   wallpaperVideoUrl: text("wallpaper_video_url"),
-  wallpaperDim: integer("wallpaper_dim").notNull().default(40), // scrim darkness 0..80 (%) over an image background, for text legibility
+  wallpaperDim: integer("wallpaper_dim").notNull().default(40), // 0..80 (%): fades an image background toward the page colour, for text legibility
   wallpaperBlur: boolean("wallpaper_blur").notNull().default(false), // soft-blur the image background
   profileShape: text("profile_shape").notNull().default("circle"), // circle | rounded | squircle | burst
   bannerUrl: text("banner_url"),

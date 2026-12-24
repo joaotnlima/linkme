@@ -16,7 +16,7 @@ const SLOTS = [
   { key: "desktop", label: "Computer", file: "wallpaperDesktop", url: "urlDesktop", clear: "clearDesktop", w: 1920, h: 1080, shape: "h-40 max-w-full aspect-video" },
 ] as const;
 
-const btn = "h-9 px-3 rounded-xl border border-line text-[13px] font-semibold inline-flex items-center cursor-pointer";
+const btn = "h-11 sm:h-9 px-3 rounded-xl border border-line text-[13px] font-semibold inline-flex items-center cursor-pointer";
 
 /**
  * The owner's image or GIF as page background ("wallpaper = image"). Its own form,
@@ -134,7 +134,7 @@ export function WallpaperImage({ url, desktopUrl, dim, blur, active, dark }: { u
           </details>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={pending} className="h-9 px-3 rounded-xl bg-ink text-bg text-[13px] font-semibold disabled:opacity-60 cursor-pointer">{pending ? t("Saving…") : any && !active ? t("Use this background") : t("Apply")}</button>
+            <button type="submit" disabled={pending} className="h-11 sm:h-9 px-3 rounded-xl bg-accent text-[var(--on-accent,#fff)] text-[13px] font-semibold disabled:opacity-60 cursor-pointer">{pending ? t("Saving…") : any && !active ? t("Use this background") : t("Apply")}</button>
             {problem ? <span role="alert" className="text-sm text-[#B45309]">{problem}</span> : <Status state={state} />}
           </div>
           <p className="text-xs text-muted">{t("One image is enough: it is cropped to fill every screen. Large photos are resized for you. GIFs can be up to 4 MB, and visitors who turn off motion see your page colour instead.")}</p>

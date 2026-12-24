@@ -9,7 +9,7 @@ import { OWN_BG_CSS } from "@/components/public/Customize";
 import { LinkIcon } from "@/components/public/Icon";
 import { hostOf } from "@/lib/slug";
 import { badgeToneStyle } from "@/lib/badge";
-import { textOn } from "@/lib/contrast";
+import { surfaceCss, textOn } from "@/lib/contrast";
 import { useTexts } from "@/components/Texts";
 
 type Form = Record<string, string>;
@@ -198,7 +198,7 @@ export function LivePreview({ settings, links, feeds = [], posts = [], body, ext
             ) : null}
             {body ? (
               <div className="w-full pt-2 text-left">
-                <style dangerouslySetInnerHTML={{ __html: OWN_BG_CSS }} />
+                <style dangerouslySetInnerHTML={{ __html: OWN_BG_CSS + surfaceCss(bbg, [["", accent]]) }} />
                 <div className="flex flex-col gap-5" style={{ zoom: device === "desktop" ? 0.7 : 0.8 }} onClickCapture={(e) => { e.preventDefault(); e.stopPropagation(); }}>{body}</div>
               </div>
             ) : (

@@ -132,7 +132,8 @@ body {
 [data-btnbd="thick"] .cz-surface { border-width: 2.5px; }
 /* Drop shadow */
 [data-btnsh="soft"] .cz-surface { box-shadow: 0 2px 10px rgba(0,0,0,.09); }
-[data-btnsh="hard"] .cz-surface { box-shadow: 4px 4px 0 var(--ink); }
+[data-btnsh="hard"] { --hard: var(--ink); } /* the page's, not the card's own text colour */
+[data-btnsh="hard"] .cz-surface { box-shadow: 4px 4px 0 var(--hard, var(--ink)); }
 /* On-hover animation */
 @media (hover: hover) {
   [data-btnhv="none"] .cz-surface:hover { transform: none; }

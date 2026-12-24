@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Settings } from "@/lib/db/schema";
+import { surfaceCss } from "@/lib/contrast";
 import { fontStack, googleFamilies, googleFontsHref } from "@/lib/font-options";
 
 const hex = (v: string | null | undefined, fallback: string) => (/^#[0-9a-fA-F]{6}$/.test(v ?? "") ? (v as string) : fallback);
@@ -40,6 +41,7 @@ export function Customize({ settings }: { settings: Settings }) {
     `:root{--accent:${al};--accent-soft:color-mix(in srgb, ${al} 14%, #ffffff)}` +
     `html[data-theme="dark"]{--accent:${ad};--accent-soft:color-mix(in srgb, ${ad} 22%, #1c1c20)}` +
     OWN_BG_CSS +
+    surfaceCss(settings.buttonBg, [[':root:not([data-theme="dark"])', al], ['html[data-theme="dark"]', ad]]) +
     // Per-link attention animations (link.style.animation). The card is already
     // position:relative + overflow-hidden, so the shine gloss clips to its shape.
     `.lk-shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:lk-shine 3.2s ease-in-out infinite;pointer-events:none}` +

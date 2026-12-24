@@ -55,6 +55,10 @@ async function createFactory(): Promise<Make> {
     // statement_timeout never fires) and the request hangs until the function
     // times out. A small pool gives each concurrent query its own pooled connection.
     max: 10,
+    // …and past `max`, queries WAIT for a free connection instead of being pipelined onto a
+    // busy one, for the same reason. Without this the 11th concurrent query hangs, and its
+    // connection with it, so other requests on the instance hang too.
+    max_pipeline: 1,
     idle_timeout: 20, // close a connection after 20s idle
     max_lifetime: 60 * 5, // recycle connections every 5 min
     connect_timeout: 10, // error instead of hanging if connect stalls

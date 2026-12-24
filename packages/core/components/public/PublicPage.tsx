@@ -13,6 +13,7 @@ import { embedFor } from "@/lib/embed";
 import { Carousel } from "./Carousel";
 import { ShareCard } from "./ShareCard";
 import { MadeBy } from "./MadeBy";
+import { T } from "@/components/Texts";
 
 export type PageData = { settings: Settings; feeds: Feed[]; links: Link[]; posts: Post[]; qrSvg: string; siteUrl: string };
 
@@ -257,7 +258,7 @@ export function PublicBody({
         if (!items.length) return null;
         return <FeedBlock key={f.id} feed={f} items={items} />;
       })}
-      {!cards.length && !feeds.length && !sorted.length ? <p className="text-center text-muted text-sm">Nothing here yet. Add links in /admin.</p> : null}
+      {!cards.length && !feeds.length && !sorted.length ? <p className="text-center text-muted text-sm"><T>Nothing here yet. Add links in /admin.</T></p> : null}
     </>
   );
 }

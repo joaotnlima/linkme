@@ -8,6 +8,7 @@ import { Fragment } from "react";
 import { PublicBody, initials, type PageData, type InlineSlot } from "./PublicPage";
 import { ShareCard } from "./ShareCard";
 import { MadeBy } from "./MadeBy";
+import { T } from "@/components/Texts";
 
 
 /**
@@ -54,7 +55,7 @@ export function PublicPageEditorial({
               <img src={settings.avatarUrl} alt={settings.displayName} className="w-full aspect-[4/5] md:aspect-[4/5] object-cover rounded-3xl bg-tile" />
             ) : (
               <div aria-hidden="true" className="w-full aspect-[4/5] rounded-3xl bg-tile flex items-end p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">Add your photo in /admin/look</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted"><T>Add your photo in /admin/look</T></span>
               </div>
             )}
           </div>
@@ -66,7 +67,7 @@ export function PublicPageEditorial({
 
             <div className="reveal reveal-4 flex flex-col sm:flex-row gap-3 pt-2">
               {lead ? (
-                <a href={`${goBase}/go/${lead.slug}`} rel="noopener" className="card-hover cz-radius h-14 px-6 rounded-2xl bg-accent text-white font-semibold text-base flex items-center justify-center gap-2.5">
+                <a href={`${goBase}/go/${lead.slug}`} rel="noopener" className="card-hover cz-radius h-14 px-6 rounded-2xl bg-accent text-[var(--on-accent,#fff)] font-semibold text-base flex items-center justify-center gap-2.5">
                   <LinkIcon title={lead.title} iconUrl={lead.iconUrl} iconEmoji={lead.iconEmoji} url={lead.url} size={28} round />
                   {settings.ctaLabel || lead.title}
                 </a>

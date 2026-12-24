@@ -20,7 +20,7 @@ export function ShareActions({ url, title }: { url: string; title: string }) {
   return (
     <div className="flex gap-2.5 w-full">
       <button type="button" onClick={copy} className="flex-1 h-12 rounded-2xl border border-line bg-card font-semibold cursor-pointer">{copied ? "Copied" : "Copy link"}</button>
-      {canShare ? <button type="button" onClick={share} className="flex-1 h-12 rounded-2xl bg-accent text-white font-semibold cursor-pointer">Share…</button> : null}
+      {canShare ? <button type="button" onClick={share} className="flex-1 h-12 rounded-2xl bg-accent text-[var(--on-accent,#fff)] font-semibold cursor-pointer">Share…</button> : null}
     </div>
   );
 }

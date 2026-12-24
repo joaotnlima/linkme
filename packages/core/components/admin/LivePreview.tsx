@@ -9,6 +9,8 @@ import { OWN_BG_CSS } from "@/components/public/Customize";
 import { LinkIcon } from "@/components/public/Icon";
 import { hostOf } from "@/lib/slug";
 import { badgeToneStyle } from "@/lib/badge";
+import { surfaceCss, textOn } from "@/lib/contrast";
+import { useTexts } from "@/components/Texts";
 
 type Form = Record<string, string>;
 
@@ -25,7 +27,8 @@ const firstHex = (...vals: (string | null | undefined)[]) => vals.find((v) => HE
 // (the Pages builder) show the saved settings. A host that owns the page body passes
 // its real public components as `body` (null = empty page): they replace the simplified
 // link list and render at phone scale, with clicks disabled.
-export function LivePreview({ settings, links, feeds = [], posts = [], body, extras, floatExtras, profileUrl }: { settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; body?: ReactNode; extras?: ReactNode; floatExtras?: ReactNode; profileUrl?: string }) {
+export function LivePreview({ settings, links, feeds = [], posts = [], body, extras, floatExtras, profileUrl, full }: { /** without the drawn phone, at the size of the screen it is on */ full?: boolean; settings: Settings; links: Link[]; feeds?: Feed[]; posts?: Post[]; body?: ReactNode; extras?: ReactNode; floatExtras?: ReactNode; profileUrl?: string }) {
+  const t = useTexts();
   const [f, setF] = useState<Form>({});
   const [dark, setDark] = useState(settings.themeDefault === "dark");
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
@@ -88,36 +91,36 @@ export function LivePreview({ settings, links, feeds = [], posts = [], body, ext
   const headingStyle = { fontFamily: "var(--font-heading)" } as const;
   const photoBig = settings.avatarUrl
     ? <img src={settings.avatarUrl} alt="" className="w-full aspect-[4/5] object-cover rounded-2xl bg-tile" />
-    : <div className="w-full aspect-[4/5] rounded-2xl bg-tile flex items-center justify-center"><span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Your photo</span></div>;
+    : <div className="w-full aspect-[4/5] rounded-2xl bg-tile flex items-center justify-center"><span className="text-[11px] font-semibold uppercase tracking-wide text-muted">{t("Your photo")}</span></div>;
   const photoBleed = bannerVideo
     ? <video src={bannerVideo} autoPlay muted loop playsInline className="block w-full aspect-[3/4] object-cover bg-tile" />
     : settings.avatarUrl
     ? <img src={settings.avatarUrl} alt="" className="block w-full aspect-[3/4] object-cover bg-tile" />
-    : <div className="w-full aspect-[3/4] bg-tile flex items-center justify-center"><span className="text-[11px] font-semibold uppercase tracking-wide text-muted">Your photo</span></div>;
+    : <div className="w-full aspect-[3/4] bg-tile flex items-center justify-center"><span className="text-[11px] font-semibold uppercase tracking-wide text-muted">{t("Your photo")}</span></div>;
   const fadeEl = <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5" style={{ background: "linear-gradient(to top, var(--bg), transparent)" }} />;
   const avatarSm = (extra = "") => settings.avatarUrl
     ? <img src={settings.avatarUrl} alt="" className={`w-20 h-20 object-cover ${shape} ${extra}`} />
-    : <div className={`w-20 h-20 bg-accent text-white flex items-center justify-center text-2xl font-bold ${shape} ${extra}`}>{name.trim()[0]?.toUpperCase() ?? "•"}</div>;
+    : <div className={`w-20 h-20 bg-accent text-[var(--on-accent,#fff)] flex items-center justify-center text-2xl font-bold ${shape} ${extra}`}>{name.trim()[0]?.toUpperCase() ?? "•"}</div>;
   const texts = <>{bio ? <p className="text-xs text-muted leading-snug max-w-[240px]">{bio}</p> : null}{tagline ? <p className="text-[13px] font-medium max-w-[240px]">{tagline}</p> : null}</>;
   const fontHref = googleFontsHref(googleFamilies(f.fontBody ?? settings.fontBody, f.fontHeading ?? settings.fontHeading));
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className={`flex flex-col items-center gap-3 ${full ? "h-full min-h-0 w-full" : ""}`}>
       {fontHref ? <link rel="stylesheet" href={fontHref} precedence="default" /> : null}
       <div className="flex items-center gap-2 text-xs">
-        <span className="font-semibold text-muted uppercase tracking-wider">Live preview</span>
-        <div className="flex bg-bg border border-line rounded-full p-0.5">
-          <button type="button" onClick={() => setDevice("mobile")} aria-pressed={device === "mobile"} className={`h-6 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer ${device === "mobile" ? "bg-ink text-bg" : "text-muted"}`}>Mobile</button>
-          <button type="button" onClick={() => setDevice("desktop")} aria-pressed={device === "desktop"} className={`h-6 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer ${device === "desktop" ? "bg-ink text-bg" : "text-muted"}`}>Desktop</button>
-        </div>
-        <button type="button" onClick={() => setDark((d) => !d)} className="h-7 px-2.5 rounded-full border border-line text-[12px] font-semibold cursor-pointer">{dark ? "Dark" : "Light"}</button>
+        <span className="font-semibold text-muted uppercase tracking-wider">{t("Live preview")}</span>
+        {full ? null : <div className="flex bg-bg border border-line rounded-full p-0.5">
+          <button type="button" onClick={() => setDevice("mobile")} aria-pressed={device === "mobile"} className={`h-6 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer ${device === "mobile" ? "bg-accent/10 text-accent" : "text-muted"}`}>{t("Mobile")}</button>
+          <button type="button" onClick={() => setDevice("desktop")} aria-pressed={device === "desktop"} className={`h-6 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer ${device === "desktop" ? "bg-accent/10 text-accent" : "text-muted"}`}>{t("Desktop")}</button>
+        </div>}
+        <button type="button" onClick={() => setDark((d) => !d)} className={`${full ? "h-11 px-4" : "h-7 px-2.5"} rounded-full border border-line text-[12px] font-semibold cursor-pointer`}>{dark ? t("Dark") : t("Light")}</button>
         {profileUrl ? (
-          <a href={profileUrl} target="_blank" rel="noopener noreferrer" title="Open live profile" aria-label="Open live profile" className="grid h-7 w-7 place-items-center rounded-full border border-line text-muted hover:text-ink">
+          <a href={profileUrl} target="_blank" rel="noopener noreferrer" title={t("Open live profile")} aria-label={t("Open live profile")} className={`grid ${full ? "h-11 w-11" : "h-7 w-7"} place-items-center rounded-full border border-line text-muted hover:text-ink`}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
           </a>
         ) : null}
       </div>
-      <div className="relative rounded-[2.2rem] border-[6px] border-ink/80 bg-black overflow-hidden shadow-xl" style={{ width: device === "desktop" ? 460 : 300, height: 600 }}>
+      <div className={full ? "relative w-full max-w-[480px] min-h-0 flex-1 overflow-hidden" : "relative rounded-[2.2rem] border-[6px] border-ink/80 bg-black overflow-hidden shadow-xl"} style={full ? undefined : { width: device === "desktop" ? 460 : 300, height: 600 }}>
         <div
           className="relative w-full h-full overflow-y-auto"
           data-btn={f.buttonStyle ?? settings.buttonStyle}
@@ -126,11 +129,13 @@ export function LivePreview({ settings, links, feeds = [], posts = [], body, ext
           data-btnsh={bsh}
           data-btnhv={bhv}
           style={{
+            ...(full ? { zoom: 1.25 } : {}), // the body below is drawn at 0.8
             ...(dark ? DARK : LIGHT),
             ...hoverVars,
             ...(HEX.test(bbg) ? { ["--btn-bg" as string]: bbg } : {}),
             ...(HEX.test(fbg) ? { ["--feat-bg" as string]: fbg } : {}),
             ["--accent" as string]: accent,
+            ["--on-accent" as string]: textOn(accent),
             ["--accent-soft" as string]: `color-mix(in srgb, ${accent} ${dark ? 22 : 14}%, ${dark ? "#1c1c20" : "#ffffff"})`,
             ["--font-body" as string]: fontStack(f.fontBody ?? settings.fontBody),
             ["--font-heading" as string]: fontStack(f.fontHeading ?? settings.fontHeading),
@@ -193,13 +198,13 @@ export function LivePreview({ settings, links, feeds = [], posts = [], body, ext
             ) : null}
             {body ? (
               <div className="w-full pt-2 text-left">
-                <style dangerouslySetInnerHTML={{ __html: OWN_BG_CSS }} />
+                <style dangerouslySetInnerHTML={{ __html: OWN_BG_CSS + surfaceCss(bbg, [["", accent]]) }} />
                 <div className="flex flex-col gap-5" style={{ zoom: device === "desktop" ? 0.7 : 0.8 }} onClickCapture={(e) => { e.preventDefault(); e.stopPropagation(); }}>{body}</div>
               </div>
             ) : (
             <div className="w-full flex flex-col gap-2.5 pt-2">
               {body === undefined && cards.map((l) => <PreviewLinkCard key={l.id} link={l} baseStyle={cardStyle(l.display === "featured")} />)}
-              {body === null || cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">Your links appear here</div> : null}
+              {body === null || cards.length === 0 ? <div style={cardStyle(false)} className="border border-line bg-card px-3 py-3 text-xs text-muted">{t("Your links appear here")}</div> : null}
             </div>
             )}
             {extras ? <div className="w-full pt-1">{extras}</div> : null}

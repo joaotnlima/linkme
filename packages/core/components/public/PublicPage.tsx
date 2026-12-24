@@ -13,6 +13,7 @@ import { embedFor } from "@/lib/embed";
 import { Carousel } from "./Carousel";
 import { ShareCard } from "./ShareCard";
 import { MadeBy } from "./MadeBy";
+import { T } from "@/components/Texts";
 
 export type PageData = { settings: Settings; feeds: Feed[]; links: Link[]; posts: Post[]; qrSvg: string; siteUrl: string };
 
@@ -24,11 +25,14 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted pt-2 px-1">{children}</div>;
 }
 
+/** The outline of one link, in the two widths of the page's look. */
+const LINE_PX: Record<string, string> = { none: "0px", thin: "1px", thick: "2.5px" };
+
 /** `tile` = narrow grid cell: icon above a two-line title, no copy button. */
 export function Card({ link, featured, goBase = "", compact = false, tile = false }: { link: Link; featured: boolean; goBase?: string; compact?: boolean; tile?: boolean }) {
   const href = `${goBase}/go/${link.slug}`;
   // Per-link visual overrides (empty {} = inherit the page's global look).
-  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; animation?: string; badge?: string; badgeTone?: string; badgePos?: string; badgeStyle?: string; icon?: string };
+  const st = (link.style ?? {}) as { bg?: string; textColor?: string; radius?: number; border?: string; borderWidth?: string; animation?: string; badge?: string; badgeTone?: string; badgePos?: string; badgeStyle?: string; icon?: string };
   const hideIcon = st.icon === "none"; // render the link with no icon tile (text only)
   const bg = link.imageMode === "background" && link.imageUrl ? link.imageUrl : null;
   // Painted by .cz-own-bg (Customize.tsx): the page-wide button rules are !important,
@@ -39,6 +43,7 @@ export function Card({ link, featured, goBase = "", compact = false, tile = fals
     ...(st.textColor ? { color: st.textColor } : {}),
     ...(st.radius != null ? { borderRadius: st.radius } : {}),
     ...(st.border ? { borderColor: st.border } : {}),
+    ...(st.borderWidth && LINE_PX[st.borderWidth] ? { borderWidth: LINE_PX[st.borderWidth] } : {}),
     ...(bg ? { color: st.textColor || "#fff" } : {}),
   };
   const anim = ["shine", "glow", "shake", "pulse", "bounce"].includes(st.animation ?? "") ? `lk-anim lk-${st.animation}` : "";
@@ -257,7 +262,7 @@ export function PublicBody({
         if (!items.length) return null;
         return <FeedBlock key={f.id} feed={f} items={items} />;
       })}
-      {!cards.length && !feeds.length && !sorted.length ? <p className="text-center text-muted text-sm">Nothing here yet. Add links in /admin.</p> : null}
+      {!cards.length && !feeds.length && !sorted.length ? <p className="text-center text-muted text-sm"><T>Nothing here yet. Add links in /admin.</T></p> : null}
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useTexts } from "@/components/Texts";
 
 function subscribe(cb: () => void) {
   const obs = new MutationObserver(cb);
@@ -12,6 +13,7 @@ function read(): "light" | "dark" {
 }
 
 export function ThemeToggle() {
+  const t = useTexts();
   const theme = useSyncExternalStore(subscribe, read, () => "light");
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
@@ -24,7 +26,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")}
       className="w-11 h-11 rounded-full border border-line bg-card text-ink flex items-center justify-center cursor-pointer"
     >
       {theme === "dark" ? (

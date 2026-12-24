@@ -2,16 +2,18 @@
 
 import { useActionState, useTransition, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/actions";
+import { useTexts } from "@/components/Texts";
 
 export const inputCls = "h-12 w-full box-border px-3.5 rounded-xl border border-line bg-card text-ink text-base";
 export const labelCls = "text-[13px] font-semibold text-muted";
 
 export function Field({ label, name, children, error }: { label: string; name: string; children: ReactNode; error?: string }) {
+  const t = useTexts();
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={name} className={labelCls}>{label}</label>
       {children}
-      {error ? <span className="text-xs text-[#B45309]">{error}</span> : null}
+      {error ? <span className="text-xs text-[#B45309]">{t(error)}</span> : null}
     </div>
   );
 }
@@ -57,16 +59,18 @@ export function ActionForm({
 }
 
 export function Status({ state }: { state: ActionResult | null }) {
+  const t = useTexts();
   if (!state) return null;
   return state.ok ? (
-    <span className="text-sm text-accent font-semibold">Saved</span>
+    <span className="text-sm text-accent font-semibold">{t("Saved")}</span>
   ) : (
-    <span className="text-sm text-[#B45309]">{state.error}</span>
+    <span className="text-sm text-[#B45309]">{t(state.error)}</span>
   );
 }
 
 /** Button that calls a parameterless-ish Server Action (id-based) with a pending state. */
 export function ActionButton({ run, children, className, confirm: confirmText }: { run: () => Promise<ActionResult>; children: ReactNode; className?: string; confirm?: string }) {
+  const t = useTexts();
   const [pending, start] = useTransition();
   return (
     <button
@@ -77,7 +81,7 @@ export function ActionButton({ run, children, className, confirm: confirmText }:
         if (confirmText && !window.confirm(confirmText)) return;
         start(async () => {
           const r = await run();
-          if (!r.ok) window.alert(r.error);
+          if (!r.ok) window.alert(t(r.error));
         });
       }}
     >

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { ReactNode } from "react";
 import type { Settings } from "@/lib/db/schema";
+import { T } from "@/components/Texts";
 import { shapeClass } from "./Customize";
 
 function initials(name: string) {
@@ -33,13 +34,13 @@ export function ProfileHeader({ settings, share, layout }: { settings: Settings;
     settings.avatarUrl ? (
       <img src={settings.avatarUrl} alt="" className={`object-cover bg-tile ${cls}`} />
     ) : (
-      <div className={`bg-tile flex items-center justify-center ${cls}`}><span className="text-xs font-semibold uppercase tracking-wider text-muted">Add your photo</span></div>
+      <div className={`bg-tile flex items-center justify-center ${cls}`}><span className="text-xs font-semibold uppercase tracking-wider text-muted"><T>Add your photo</T></span></div>
     );
   const avatar = (cls: string) =>
     settings.avatarUrl ? (
       <img src={settings.avatarUrl} alt="" className={`object-cover ${shapeClass(settings.profileShape)} ${cls}`} />
     ) : (
-      <div aria-hidden="true" className={`bg-accent text-white flex items-center justify-center font-bold ${shapeClass(settings.profileShape)} ${cls}`}>{initials(name)}</div>
+      <div aria-hidden="true" className={`bg-accent text-[var(--on-accent,#fff)] flex items-center justify-center font-bold ${shapeClass(settings.profileShape)} ${cls}`}>{initials(name)}</div>
     );
   // Full-bleed media for hero/callout: the looping banner video if one is set, else the photo.
   const media = (cls: string) =>
